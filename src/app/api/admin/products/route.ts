@@ -2,6 +2,7 @@ import { adminRelay } from "@/lib/admin-api";
 import { getSeedProducts } from "@/data/catalog";
 import { createBackendProduct, requireAdminAccess, uploadManualImages, type ProductDraft } from "@/lib/admin-product-import";
 import { relay } from "@/lib/account-api";
+import { colourIds } from "@/lib/product-colour";
 
 export async function GET(request: Request) {
   const response = await adminRelay(`/api/v1/admin/products${new URL(request.url).search}`);
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
     if (!sku || !categoryId || !ru) return Response.json({ error: "Заполните артикул, категорию и название." }, { status: 400 });
     const files = form.getAll("images").filter((value): value is File => value instanceof File && value.size > 0);
     if (!files.length) return Response.json({ error: "Добавьте хотя бы одно изображение." }, { status: 400 });
+    // one entry per picture, read from the photo in the admin form
+    const colours = form.getAll("colours").map((value) => String(value).split(" ").filter((colour) => (colourIds as readonly string[]).includes(colour)).slice(0, 3).join(" "));
     const id = crypto.randomUUID();
     const uploaded = await uploadManualImages(id, files);
     const names: ProductDraft["names"] = {
@@ -64,7 +67,7 @@ export async function POST(request: Request) {
       ...(description ? { descriptions: { ru: description, uk: description, de: description, en: description } } : {}),
       primaryImageKey: uploaded[0]!.key,
       media: uploaded.map((image, sortOrder) => ({ key: image.key, alt: names, sortOrder })),
-      variants: uploaded.map((image) => ({ id: image.id, optionValues: {}, mediaKeys: [image.key], stock: { tracked: false, available: 0 } })),
+      variants: uploaded.map((image, index) => ({ id: image.id, optionValues: (colours[index] ? { colour: colours[index] } : {}) as Record<string, string>, mediaKeys: [image.key], stock: { tracked: false, available: 0 } })),
       ...(priceText ? { partnerPriceUsd: Number(priceText) } : {}),
       isNew: form.get("isNew") === "on",
       attributes: { source: "admin" },

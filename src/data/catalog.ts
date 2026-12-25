@@ -5,6 +5,8 @@ import sampleSeed from "../../data/catalog.samples.json";
 import dimensionSeed from "../../data/catalog.dimensions.json";
 import specificationSeed from "../../data/catalog.specifications.json";
 import technicalImageSeed from "../../data/catalog.technical-images.json";
+import colourSeed from "../../data/catalog.colours.json";
+import type { ColourId } from "@/lib/product-colour";
 import type { Locale } from "@/lib/i18n";
 import type { CategoryId } from "@/data/categories";
 export type { CategoryId } from "@/data/categories";
@@ -27,6 +29,8 @@ export type Product = {
   availability: "in_stock" | "low_stock" | "preorder" | "on_request";
   availableQuantity?: number;
   tradePriceHidden?: boolean;
+  /** Colour → the variant that shows it, see packColours. */
+  colours?: Partial<Record<ColourId, string>>;
   dimensions?: string;
   composition?: string;
   dimensionImage?: string;
@@ -120,7 +124,12 @@ export function getFallbackSpecifications(categoryId: CategoryId, locale: Locale
   return { dimensions: specification.dimensions[locale], composition: specification.composition[locale] };
 }
 
+/** Colours read from the photos: product id → variant id → colours. An edit in the admin wins over them. */
+export const getSeedColours = (productId: string): Record<string, string> => (colourSeed as Record<string, Record<string, string>>)[productId] || {};
+
 const allSeedProducts = [...(seed as SeedProduct[]), ...(sampleSeed as SeedProduct[])];
+const firstVariants = new Map(allSeedProducts.map((product) => [product.id, product.variants?.[0]?.id]));
+export const getSeedFirstVariant = (productId: string) => firstVariants.get(productId);
 
 function toProduct(product: SeedProduct, locale: Locale): Product {
   const imported = (specificationSeed as SpecificationSeed)[product.id];

@@ -14,7 +14,7 @@ import { addSample } from "@/store/cartSlice";
 import { flyToCart } from "@/lib/flyToCart";
 import { notifyCartAddition } from "@/lib/cart-notifications";
 
-export function ProductCard({ product, locale, hasDesignerAccess = false }: { product: Product; locale: Locale; hasDesignerAccess?: boolean }) {
+export function ProductCard({ product, locale, hasDesignerAccess = false, variantId, oneColour = false }: { product: Product; locale: Locale; hasDesignerAccess?: boolean; variantId?: string; /** The list is filtered by colour: do not play the others. */ oneColour?: boolean }) {
   const t = getDictionary(locale);
   const dispatch = useDispatch();
   const [zoomed, setZoomed] = useState(false);
@@ -25,7 +25,8 @@ export function ProductCard({ product, locale, hasDesignerAccess = false }: { pr
   const [colours, setColours] = useState<string[]>([]);
   const asked = useRef(false);
   const count = colours.length;
-  const hasColours = product.variantCount > 1;
+  const href = `/${locale}/product/${product.slug}${variantId ? `?variant=${encodeURIComponent(variantId)}` : ""}`;
+  const hasColours = product.variantCount > 1 && !oneColour;
 
   /* Colours play through on hover; on touch screens, while the card crosses the middle of the screen. */
   useEffect(() => {
@@ -41,11 +42,11 @@ export function ProductCard({ product, locale, hasDesignerAccess = false }: { pr
       asked.current = true;
       fetch(`/api/colours?slug=${encodeURIComponent(product.slug)}`)
         .then((response) => response.ok ? response.json() as Promise<{ data: string[] }> : { data: [] })
-        .then(({ data }) => setColours(data))
+        .then(({ data }) => setColours([product.image, ...data.filter((image) => image !== product.image)]))
         .catch(() => { asked.current = false; });
     }, 180);
     return () => window.clearTimeout(timer);
-  }, [playing, hasColours, product.slug]);
+  }, [playing, hasColours, product.slug, product.image]);
   useEffect(() => {
     if (!playing || count < 2) return;
     const first = window.setTimeout(() => setShown(1), 350);
@@ -75,7 +76,7 @@ export function ProductCard({ product, locale, hasDesignerAccess = false }: { pr
   };
 
   return <article className="product-card" ref={card} onPointerEnter={(event) => { if (event.pointerType === "mouse") setPlaying(true); }} onPointerLeave={(event) => { if (event.pointerType === "mouse") setPlaying(false); }}>
-    <Link className="product-card-link" href={`/${locale}/product/${product.slug}`} aria-label={`${product.sku} — ${product.name}`}>
+    <Link className="product-card-link" href={href} aria-label={`${product.sku} — ${product.name}`}>
       <div className="product-image-wrap">
         <Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, 25vw" quality={90} />
         {playing && colours.slice(1).map((image, index) => <Image key={image} className={`lv-colour${shown === index + 1 ? " is-shown" : ""}`} src={image} alt="" fill sizes="(max-width: 700px) 50vw, 25vw" quality={90} loading="eager" />)}
@@ -91,8 +92,8 @@ export function ProductCard({ product, locale, hasDesignerAccess = false }: { pr
     <div className="product-card-commerce">
       {product.availability === "on_request"
         ? <button type="button" className="product-stock availability-chat-button is-on_request" onClick={() => openContactChat(product.sku)}>{t.product.availabilityOnRequest}</button>
-        : <Link className={`product-stock is-${product.availability}`} href={`/${locale}/product/${product.slug}`}>{product.availability === "in_stock" ? t.product.inStock : product.availability === "low_stock" ? t.product.lowStock : t.product.preorder}{product.availableQuantity !== undefined ? ` · ${product.availableQuantity}` : ""}</Link>}
-      {!product.tradePriceHidden && <Link className="product-price" href={`/${locale}/product/${product.slug}`}>{product.priceUsd !== undefined ? `$${product.priceUsd.toFixed(2)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(product.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</Link>}
+        : <Link className={`product-stock is-${product.availability}`} href={href}>{product.availability === "in_stock" ? t.product.inStock : product.availability === "low_stock" ? t.product.lowStock : t.product.preorder}{product.availableQuantity !== undefined ? ` · ${product.availableQuantity}` : ""}</Link>}
+      {!product.tradePriceHidden && <Link className="product-price" href={href}>{product.priceUsd !== undefined ? `$${product.priceUsd.toFixed(2)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(product.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</Link>}
     </div>
     <div className="product-card-footer">
       <DesignerPriceLink locale={locale} slug={product.slug} hasAccess={hasDesignerAccess} />

@@ -3,6 +3,8 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useCallback, useEffect, useState } from "react";
+import { ProductProperties, fillColours } from "@/components/ProductProperties";
+import { coloursFromFile } from "@/lib/read-photo";
 import { Check, CirclePlus, Eraser, ExternalLink, Eye, EyeOff, Link2, LoaderCircle, MapPin, PackagePlus, RefreshCw, Save, Search, ShieldCheck, ShoppingBag, Trash2, Upload, UserRoundCheck, UserX } from "lucide-react";
 
 type AdminUser = {
@@ -125,11 +127,14 @@ export function AdminDashboard() {
     event.preventDefault();
     const form = event.currentTarget;
     setProductActionBusy(true); setMessage("");
-    const response = await fetch("/api/admin/products", { method: "POST", body: new FormData(form) });
+    const body = new FormData(form);
+    // the catalogue filter needs a colour for every picture
+    for (const image of body.getAll("images")) if (image instanceof File && image.size) body.append("colours", await coloursFromFile(image).catch(() => ""));
+    const response = await fetch("/api/admin/products", { method: "POST", body });
     const payload = await response.json().catch(() => ({})) as { error?: string; data?: { sku?: string } };
     setProductActionBusy(false);
     if (!response.ok) return setMessage(payload.error || "Не удалось добавить товар.");
-    form.reset(); setProductTool(null); setMessage(`Товар ${payload.data?.sku || ""} добавлен.`); await load();
+    form.reset(); setProductTool(null); await load(); setMessage(`Товар ${payload.data?.sku || ""} добавлен.`);
   }
   async function importChinaProduct(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -137,10 +142,12 @@ export function AdminDashboard() {
     const values = Object.fromEntries(new FormData(form));
     setProductActionBusy(true); setMessage("Загружаем товар и изображения…");
     const response = await fetch("/api/admin/products/import-china", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(values) });
-    const payload = await response.json().catch(() => ({})) as { error?: string; data?: { sku?: string } };
+    const payload = await response.json().catch(() => ({})) as { error?: string; data?: { id?: string; sku?: string } };
+    if (!response.ok) { setProductActionBusy(false); return setMessage(payload.error || "Не удалось импортировать товар."); }
+    setMessage("Определяем цвета по фото…");
+    const missing = payload.data?.id ? await fillColours(payload.data.id).catch(() => -1) : -1;
     setProductActionBusy(false);
-    if (!response.ok) return setMessage(payload.error || "Не удалось импортировать товар.");
-    form.reset(); setProductTool(null); setMessage(`Товар ${payload.data?.sku || ""} импортирован.`); await load();
+    form.reset(); setProductTool(null); await load(); setMessage(`Товар ${payload.data?.sku || ""} импортирован.${missing ? " Проверьте его цвета: не все удалось определить по фото." : " Цвета для фильтра определены по фото."}`);
   }
   async function syncChinaProducts() {
     setProductActionBusy(true); setChinaProgress(null); setMessage("Проверяем все страницы китайского каталога…");
@@ -176,6 +183,7 @@ export function AdminDashboard() {
     setProductActionBusy(true); setChinaProgress({ done: 0, total: selected.length }); setMessage(`Переносим выбранные товары: 0 из ${selected.length}…`);
     const succeeded = new Set<string>();
     const failed: Array<{ sku: string; error: string }> = [];
+    const uncoloured: string[] = [];
     let cursor = 0;
     let completed = 0;
     const worker = async () => {
@@ -184,9 +192,10 @@ export function AdminDashboard() {
         if (!item) continue;
         try {
           const response = await fetch("/api/admin/products/import-china", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: item.url, status }) });
-          const payload = await response.json().catch(() => ({})) as { error?: string };
+          const payload = await response.json().catch(() => ({})) as { error?: string; data?: { id?: string } };
           if (!response.ok) throw new Error(payload.error || `Ошибка ${response.status}`);
           succeeded.add(item.sku);
+          if (!payload.data?.id || await fillColours(payload.data.id).catch(() => -1)) uncoloured.push(item.sku);
         } catch (error) {
           failed.push({ sku: item.sku, error: error instanceof Error ? error.message : "Неизвестная ошибка" });
         } finally {
@@ -202,6 +211,7 @@ export function AdminDashboard() {
     setSelectedChinaSkus((current) => Object.fromEntries(Object.entries(current).filter(([sku]) => !succeeded.has(sku))));
     if (succeeded.size) await load();
     setMessage(failed.length ? `Перенесено ${succeeded.size} из ${selected.length}. Не удалось: ${failed.map((item) => item.sku).join(", ")}.` : `Готово. Перенесено товаров: ${succeeded.size}.`);
+    if (uncoloured.length) setMessage((text) => `${text} Проверьте цвета: ${uncoloured.join(", ")}.`);
   }
 
   if (needsLogin) return <AdminLogin />;
@@ -221,7 +231,7 @@ export function AdminDashboard() {
     </div>}
     {busy && <div className="admin-loading"><LoaderCircle className="spin" /> Загрузка…</div>}
     {!busy && tab === "users" && <div className="admin-layout"><div className="admin-list">{users.map((user) => <button key={user.id} className={selected?.user.id === user.id ? "active" : ""} onClick={() => void openUser(user.id)}><span><strong>{user.role === "admin" ? "Администратор" : `${user.firstName} ${user.lastName}`}</strong><small>{user.email}</small></span><span><b>{roleName(user.role)}</b><em data-status={user.status}>{user.status}</em></span><span><small>Корзина: {user.cartItems}</small><small>Заказы: {user.orders}</small></span></button>)}</div><UserDetailPanel key={selected?.user.id || "none"} detail={selected} onStatus={changeStatus} onDelete={deleteUser} /></div>}
-    {!busy && tab === "products" && <><div className="admin-products-toolbar"><span>Изменено: {products.filter((product) => (product.partnerPriceUsd?.toString() || "") !== (priceDrafts[product.id] ?? "")).length}</span><button className="button primary" disabled={savingPrices} onClick={() => void saveAllPrices()}>{savingPrices ? <LoaderCircle className="spin" size={16} /> : <Save size={16} />}{savingPrices ? "Сохраняем…" : "Сохранить все"}</button></div><div className="admin-products"><div className="admin-products-head"><span>Товар</span><span>Для клиентов (×2)</span><span>Для дизайнеров (×1)</span><span /></div>{products.map((product) => <ProductPriceRow key={product.id} product={product} designer={priceDrafts[product.id] ?? ""} onDesignerChange={(value) => setPriceDrafts((drafts) => ({ ...drafts, [product.id]: value }))} onSave={savePrice} saving={savingPrices} />)}</div></>}
+    {!busy && tab === "products" && <><div className="admin-products-toolbar"><span>Изменено: {products.filter((product) => (product.partnerPriceUsd?.toString() || "") !== (priceDrafts[product.id] ?? "")).length}</span><button className="button primary" disabled={savingPrices} onClick={() => void saveAllPrices()}>{savingPrices ? <LoaderCircle className="spin" size={16} /> : <Save size={16} />}{savingPrices ? "Сохраняем…" : "Сохранить все"}</button></div><div className="admin-products"><div className="admin-products-head"><span>Товар</span><span>Для клиентов (×2)</span><span>Для дизайнеров (×1)</span><span /></div>{products.map((product) => <ProductPriceRow key={product.id} product={product} designer={priceDrafts[product.id] ?? ""} onDesignerChange={(value) => setPriceDrafts((drafts) => ({ ...drafts, [product.id]: value }))} onSave={savePrice} saving={savingPrices} onCategory={(categoryId) => setProducts((items) => items.map((item) => item.id === product.id ? { ...item, categoryId } : item))} />)}</div></>}
     {!busy && tab === "guests" && <><div className="admin-section-actions"><button className="button danger" onClick={() => void clearGuests()}><Eraser size={16} />Очистить список гостей</button></div><GuestList guests={guests} /></>}
     {!busy && tab === "activity" && <div className="admin-activity">{activity.map((item, index) => <article key={`${item.userId}-${item.lastSeenAt}-${index}`}><UserRoundCheck /><div><strong>{item.firstName} {item.lastName}</strong><small>{item.email}</small></div><div><span>{[item.city, item.region, item.countryCode].filter(Boolean).join(", ") || "Локация не определена"}</span><small>{deviceName(item.userAgent)}</small></div><time>{formatDate(item.lastSeenAt)}</time></article>)}</div>}
   </div>;
@@ -312,11 +322,12 @@ function UserDetailPanel({ detail, onStatus, onDelete }: { detail: UserDetail | 
   </aside>;
 }
 
-function ProductPriceRow({ product, designer, onDesignerChange, onSave, saving }: { product: Product; designer: string; onDesignerChange: (value: string) => void; onSave: (id: string, designer: number | null) => Promise<boolean>; saving: boolean }) {
+function ProductPriceRow({ product, designer, onDesignerChange, onSave, saving, onCategory }: { product: Product; onCategory: (categoryId: string) => void; designer: string; onDesignerChange: (value: string) => void; onSave: (id: string, designer: number | null) => Promise<boolean>; saving: boolean }) {
   const numericDesignerPrice = designer === "" ? null : Number(designer);
   const clientPrice = numericDesignerPrice === null || !Number.isFinite(numericDesignerPrice) ? "" : (numericDesignerPrice * 2).toFixed(2);
   const changed = (product.partnerPriceUsd?.toString() || "") !== designer;
-  return <article className={changed ? "is-price-dirty" : ""}><img src={product.image} alt="" /><div><strong>{product.sku}</strong><small>{product.names.ru || product.names.en || product.slug}</small><em>{product.categoryId}</em></div><label><input type="number" value={clientPrice} placeholder="—" readOnly aria-label={`Цена для клиента ${product.sku}`} /><b>USD</b></label><label><input type="number" min="0" step="0.01" value={designer} placeholder="Добавить цену" onChange={(event) => onDesignerChange(event.target.value)} aria-label={`Цена для дизайнера ${product.sku}`} /><b>USD</b></label><button className="button primary" disabled={saving || !changed || (designer !== "" && !Number.isFinite(numericDesignerPrice))} onClick={() => void onSave(product.id, numericDesignerPrice)}><Save size={16} />Сохранить</button></article>;
+  const [open, setOpen] = useState(false);
+  return <><article className={changed ? "is-price-dirty" : ""}><img src={product.image} alt="" /><div><strong>{product.sku}</strong><small>{product.names.ru || product.names.en || product.slug}</small><em>{productCategories.find(([id]) => id === product.categoryId)?.[1] || product.categoryId}</em><button type="button" className="admin-properties-toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>Тип, размер и цвета</button></div><label><input type="number" value={clientPrice} placeholder="—" readOnly aria-label={`Цена для клиента ${product.sku}`} /><b>USD</b></label><label><input type="number" min="0" step="0.01" value={designer} placeholder="Добавить цену" onChange={(event) => onDesignerChange(event.target.value)} aria-label={`Цена для дизайнера ${product.sku}`} /><b>USD</b></label><button className="button primary" disabled={saving || !changed || (designer !== "" && !Number.isFinite(numericDesignerPrice))} onClick={() => void onSave(product.id, numericDesignerPrice)}><Save size={16} />Сохранить</button></article>{open && <ProductProperties productId={product.id} categories={productCategories} onSaved={onCategory} />}</>;
 }
 
 function GuestList({ guests }: { guests: Guest[] }) {

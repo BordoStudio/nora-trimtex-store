@@ -8,6 +8,7 @@ import { config } from "../config.js";
 import type { OrderDocument, ProductDocument } from "../domain/types.js";
 import { publicAssetUrl } from "../storage/r2.js";
 import { categorySeed } from "../domain/categories.js";
+import { cleanColours } from "../domain/colours.js";
 import type { GuestMessageRecord, GuestSessionRecord } from "./guests.js";
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -246,6 +247,35 @@ export function adminRoutes(db: MongoDatabase): FastifyPluginAsync {
       const result = await db.collection<ProductDocument>("products").updateOne({ id: request.params.id }, { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) });
       if (!result.matchedCount) return reply.code(404).send({ error: "product_not_found" });
       return { data: { retailPriceUsd, partnerPriceUsd } };
+    });
+
+    app.get<{ Params: { id: string } }>("/api/v1/admin/products/:id/properties", async (request, reply) => {
+      await requireAdmin(db, request);
+      const product = await db.collection<ProductDocument>("products").findOne({ id: request.params.id });
+      if (!product) return reply.code(404).send({ error: "product_not_found" });
+      return { data: { id: product.id, categoryId: product.categoryId, variants: product.variants.map((variant) => ({
+        id: variant.id,
+        image: publicAssetUrl(variant.mediaKeys[0] || product.primaryImageKey),
+        colours: variant.optionValues?.colour ?? null,
+      })) } };
+    });
+
+    app.patch<{ Params: { id: string }; Body: { categoryId?: string; variants?: Array<{ id?: string; colours?: string }> } }>("/api/v1/admin/products/:id/properties", async (request, reply) => {
+      await requireAdmin(db, request);
+      const { categoryId, variants } = request.body || {};
+      if (categoryId !== undefined && !categoryIds.has(categoryId)) return reply.code(400).send({ error: "invalid_category" });
+      if (variants !== undefined && (!Array.isArray(variants) || variants.length > 200)) return reply.code(400).send({ error: "invalid_variants" });
+      const products = db.collection<ProductDocument>("products");
+      const product = await products.findOne({ id: request.params.id });
+      if (!product) return reply.code(404).send({ error: "product_not_found" });
+      const set: Record<string, unknown> = { ...(categoryId ? { categoryId } : {}) };
+      // each colour is written to its own place, so a price saved at the same moment is not lost
+      (variants || []).forEach((change) => {
+        const index = product.variants.findIndex((variant) => variant.id === change?.id);
+        if (index >= 0) set[`variants.${index}.optionValues.colour`] = cleanColours(change.colours);
+      });
+      if (Object.keys(set).length) await products.updateOne({ id: product.id }, { $set: set });
+      return { data: { id: product.id, categoryId: categoryId || product.categoryId } };
     });
 
     app.get("/api/v1/admin/guests", async (request) => {

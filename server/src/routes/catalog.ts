@@ -34,6 +34,10 @@ function productPricing(product: ProductDocument) {
 
 function serializeProductSummary(product: ProductDocument, locale: Locale, priceTier?: "retail" | "partner") {
   const pricing = productPricing(product);
+  // only what was set in the admin; the storefront knows the rest from the photos
+  const coloured = product.variants
+    .filter((variant) => typeof variant.optionValues?.colour === "string")
+    .map((variant) => ({ id: variant.id, image: publicAssetUrl(variant.mediaKeys[0] || product.primaryImageKey), colours: variant.optionValues.colour }));
   return {
     id: product.id,
     sku: product.sku,
@@ -43,6 +47,7 @@ function serializeProductSummary(product: ProductDocument, locale: Locale, price
     image: publicAssetUrl(product.primaryImageKey),
     variantCount: product.variantCount,
     isNew: product.isNew,
+    ...(coloured.length ? { variantColours: coloured } : {}),
     ...availability(product),
     ...(priceTier && pricing.partnerPriceUsd !== undefined ? {
       priceUsd: priceTier === "partner" ? pricing.partnerPriceUsd : pricing.retailPriceUsd,
