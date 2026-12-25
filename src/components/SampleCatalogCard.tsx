@@ -1,5 +1,6 @@
 "use client";
 
+import { sampleCover } from "@/lib/sample-covers";
 import Image from "next/image";
 import { CartAddIcon } from "@/components/CartAddIcon";
 import { DesignerPriceLink } from "@/components/DesignerPriceLink";
@@ -28,9 +29,10 @@ export function SampleCatalogCard({ product, locale, hasDesignerAccess = false }
   const isBook = product.sku.startsWith("Y-DL-");
   const label = isBook ? copy[locale].book : copy[locale].cards;
   const variant = product.variants[0];
+  const cover = sampleCover(product);
 
   const add = (event: MouseEvent<HTMLButtonElement>) => {
-    const image = variant?.image || product.image;
+    const image = cover;
     flyToCart(event.currentTarget.closest(".sample-catalog-card")?.querySelector("img") || null, image);
     dispatch(addSample({
       lineId: `${product.id}:${variant?.id || "default"}`,
@@ -52,7 +54,7 @@ export function SampleCatalogCard({ product, locale, hasDesignerAccess = false }
   return <article className={`sample-catalog-card ${isBook ? "is-book" : "is-card-set"}`}>
     <div className="sample-catalog-visual-wrap">
       <Link className="sample-catalog-visual" href={`/${locale}/product/${product.slug}`} aria-label={`${product.sku} — ${product.name}`}>
-        <Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, 25vw" quality={92} />
+        <Image src={cover} alt={product.name} fill sizes="(max-width: 700px) 50vw, 25vw" quality={92} />
         <span className="sample-catalog-type">{isBook ? <BookOpen /> : <Layers3 />}{label}</span>
       </Link>
       <ImageZoomButton className="is-card" label={zoomLabels[locale].zoomIn} onClick={() => setZoomed(true)} />
@@ -65,6 +67,6 @@ export function SampleCatalogCard({ product, locale, hasDesignerAccess = false }
         <button type="button" className={`card-add-button${added ? " is-added" : ""}`} onClick={add} aria-label={added ? copy[locale].added : copy[locale].add} aria-live="polite"><CartAddIcon added={added} /></button>
       </div>
     </div>
-    <ImageZoomViewer src={product.image} alt={`${product.sku} — ${product.name}`} open={zoomed} onClose={() => setZoomed(false)} labels={zoomLabels[locale]} />
+    <ImageZoomViewer src={cover} alt={`${product.sku} — ${product.name}`} open={zoomed} onClose={() => setZoomed(false)} labels={zoomLabels[locale]} />
   </article>;
 }

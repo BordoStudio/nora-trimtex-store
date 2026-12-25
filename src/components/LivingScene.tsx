@@ -164,10 +164,11 @@ export function LivingScene({ layers, className = "", kick = 0, eager = false }:
       return texture;
     };
 
+    let quality = 1;
     let width = 0, height = 0, boxes: number[][] = [], fits: number[][] = [];
     const measure = () => {
       const area = node.getBoundingClientRect();
-      const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3_200_000 / Math.max(1, area.width * area.height)));
+      const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3_200_000 / Math.max(1, area.width * area.height))) * quality;
       width = area.width; height = area.height;
       const w = Math.round(width * scale), h = Math.round(height * scale);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
@@ -187,8 +188,24 @@ export function LivingScene({ layers, className = "", kick = 0, eager = false }:
 
     let frame = 0, last = 0, time = 0, visible = false, shown = false;
     let extra = 0, swing = 0, speed = 0, tx = .5, ty = .5, lx = .3, ly = .35, held = 0;
+    /* Under 24 frames a second the picture gets lighter step by step; still under 12, the cloth stays a photograph. 30 fps (phones saving battery) is fine as it is. */
+    let counted = 0, spent = 0, settle = 12;
+    const pace = (gap: number) => {
+      if (settle > 0) { settle -= 1; return; }
+      if (gap > 700) return;
+      counted += 1; spent += gap;
+      if (counted < 20) return;
+      const average = spent / counted;
+      counted = 0; spent = 0;
+      if (average < 42) return;
+      settle = 6;
+      if (quality > .4) { quality *= average > 80 ? .5 : .72; measure(); return; }
+      if (average > 84) { visible = false; seen.disconnect(); node.classList.remove("is-live"); }
+    };
     const draw = (stamp: number) => {
+      pace(stamp - last);
       frame = visible ? requestAnimationFrame(draw) : 0;
+      if (!visible) return;
       const dt = Math.min((stamp - last) / 1000, .04);
       last = stamp;
       extra *= Math.exp(-dt * .9);

@@ -1,4 +1,5 @@
 import { productTitle } from "@/lib/product-name";
+import { orderSamplePages } from "@/lib/sample-covers";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
@@ -122,7 +123,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       ? samplePagesRaw.slice(1, -4)
       : samplePagesRaw).filter((page) => !excludedSampleTextPages.has(page));
   const sampleAssetsBase = process.env.NEXT_PUBLIC_ASSETS_URL?.replace(/\/$/, "");
-  const samplePages = filteredSamplePages.map((page) => sampleAssetsBase ? `${sampleAssetsBase}${page}` : page);
+  const samplePages = orderSamplePages(product.id, filteredSamplePages).map((page) => sampleAssetsBase ? `${sampleAssetsBase}${page}` : page);
 
   const siblings = (await getCatalogProducts(locale, { limit: 1_000, category: product.categoryId, includePrices: true, priceTier: pricing.priceTier })).filter((item) => item.categoryId === product.categoryId);
   const position = siblings.findIndex((item) => item.id === product.id);

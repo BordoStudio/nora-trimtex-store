@@ -229,3 +229,64 @@ body:has([aria-modal="true"],.search-layer) .contact-chat { visibility:hidden; }
 .lv-banner { display:flex; align-items:flex-end; height:auto; min-height:clamp(340px,40svh,430px); padding:108px 5vw 30px; }
 .lv-banner-copy { position:relative; left:auto; right:auto; bottom:auto; }
 @media(max-width:700px) { .lv-banner { min-height:410px; padding:100px 22px 26px; }.lv-banner-copy { width:100%; } }
+
+/* sample sets: the photo of the cards without the scan's brown frame, label and magnifier apart */
+.sample-catalog-card .sample-catalog-visual,.sample-catalog-cover { overflow:hidden; background:#fff; }
+.sample-catalog-card.is-card-set .sample-catalog-visual img { transform:scale(1.1); }
+.sample-catalog-card .image-zoom-button.is-card { top:auto; bottom:10px; right:10px; }
+.sample-catalog-card .sample-catalog-type { max-width:calc(100% - 20px); font-size:11px; letter-spacing:.01em; text-transform:none; white-space:nowrap; }
+.sample-catalog-tabs button { font-size:13px; }
+@media(min-width:901px) { .sample-layout-pages { width:min(100%,1300px); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:22px; }.sample-layout-heading { max-width:1300px; } }
+
+/* enlarged photo: centred on tablets too */
+@media(min-width:701px) { .image-zoom-media,.image-zoom-media img { max-width:min(calc(100vw - 152px),1600px); } }
+
+.search-results small { font-size:12px; letter-spacing:0; text-transform:none; opacity:.8; }
+.search-results p { font-size:13px; opacity:.85; }
+.search-results > a > div { background:#fff; }
+.search-results img { object-fit:contain; }
+body:has(.mobile-menu) .contact-chat { visibility:hidden; }
+@media(max-width:700px) { .sample-catalog-card .sample-catalog-type { top:8px; left:8px; max-width:calc(100% - 16px); padding:0 8px; font-size:10.5px; letter-spacing:0; }.sample-catalog-card .sample-catalog-type svg { display:none; } }
+
+/* one main button on light surfaces, everywhere */
+.button.primary { background:var(--ink); border-color:var(--ink); color:#fffaf2; }
+.button.primary:hover { background:#5d4030; border-color:#5d4030; color:#fffaf2; }
+
+/* all colours of an item in view, no hidden ninth */
+@media(min-width:1001px) {
+  .lv-stage .gallery-thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); max-height:196px; overflow:hidden auto; }
+  .lv-stage .gallery-thumbs button { flex:none; width:100%; max-width:96px; }
+  .lv-stage .product-detail-image { height:clamp(400px,calc(100svh - 410px),680px); }
+}
+.product-detail-image .image-zoom-mark { top:14px; right:14px; bottom:auto; }
+.image-zoom-overlay { background:#17100c; }
+
+.buy-bar { display:none; }
+@media(max-width:700px) {
+  .buy-bar { position:fixed; z-index:90; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 8px 8px 18px; border-radius:999px; background:var(--paper); color:var(--ink); box-shadow:0 10px 34px rgba(30,14,8,.34); transform:translateY(calc(100% + 24px)); visibility:hidden; transition:transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s; }
+  .buy-bar.is-on { transform:none; visibility:visible; transition-delay:0s; }
+  .buy-bar span { display:grid; min-width:0; }
+  .buy-bar small { overflow:hidden; font-size:12px; white-space:nowrap; text-overflow:ellipsis; }
+  .buy-bar strong { font:400 18px/1.2 var(--serif); white-space:nowrap; }
+  .buy-bar .button { flex:none; width:auto; min-height:48px; padding:0 20px; font-size:12px; }
+  body:has(.buy-bar.is-on) .contact-chat { bottom:calc(84px + env(safe-area-inset-bottom)); }
+  body:has(.buy-bar) .storefront-footer { padding-bottom:96px; }
+  .lv-stage .product-detail-image { aspect-ratio:auto; height:min(calc(100vw - 32px),42svh); }
+}
+@media(max-width:700px) and (prefers-reduced-motion:reduce) { .buy-bar { transition:none; } }
+
+/* long filter column fades out instead of being cut */
+.cf-side { padding-bottom:56px; -webkit-mask-image:linear-gradient(#000 calc(100% - 56px),transparent); mask-image:linear-gradient(#000 calc(100% - 56px),transparent); }
+
+/* sample cards: buttons on one line, books without the scan's frame */
+.sample-catalog-card { display:flex; flex-direction:column; }
+.sample-catalog-copy { flex:1; display:flex; flex-direction:column; align-items:flex-start; }
+.sample-catalog-copy .sample-catalog-actions { align-self:stretch; margin-top:auto; }
+.sample-catalog-card.is-book .sample-catalog-visual img { object-fit:cover; object-position:50% 12%; transform:scale(1.1); }
+.sample-catalog-card:hover .sample-catalog-visual img { transform:scale(1.13); }
+
+@media(min-width:1181px) { .site-header .main-nav { font-size:14px; }.site-header .search-trigger span,.site-header .account-label { font-size:14px; }.sort-field,.sort-field select { font-size:13px; letter-spacing:.02em; text-transform:none; } }
+.nh-colours { padding-top:96px; }
+@media(max-width:1000px) { .nh-colours { padding-top:60px; } }
+@media(max-width:374px) { .buy-bar { gap:8px; padding-left:14px; }.buy-bar .button { padding:0 13px; font-size:11px; letter-spacing:0; }.buy-bar strong { font-size:16px; } }
+@media(min-width:1001px) { .lv-stage .gallery-thumbs { max-height:212px; } }

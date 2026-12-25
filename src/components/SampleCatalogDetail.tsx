@@ -1,5 +1,6 @@
 "use client";
 
+import { sampleCover } from "@/lib/sample-covers";
 import Image from "next/image";
 import { CartAddIcon } from "@/components/CartAddIcon";
 import { DesignerPriceLink } from "@/components/DesignerPriceLink";
@@ -17,7 +18,6 @@ import { openContactChat } from "@/lib/contact-chat";
 const copy = {
   ru: {
     eyebrow: "КАТАЛОГ ОБРАЗЦОВ",
-    intro: "Полная раскладка коллекции",
     body: "Листайте страницы каталога, чтобы увидеть сочетания изделий, доступные цвета и артикулы в одной раскладке.",
     pages: "страниц",
     add: "Добавить каталог",
@@ -28,7 +28,6 @@ const copy = {
   },
   uk: {
     eyebrow: "КАТАЛОГ ЗРАЗКІВ",
-    intro: "Повна розкладка колекції",
     body: "Гортайте сторінки каталогу, щоб побачити поєднання виробів, доступні кольори й артикули в одній розкладці.",
     pages: "сторінок",
     add: "Додати каталог",
@@ -39,7 +38,6 @@ const copy = {
   },
   de: {
     eyebrow: "MUSTERKATALOG",
-    intro: "Vollständige Kollektionsübersicht",
     body: "Blättern Sie durch die Katalogseiten, um Artikelkombinationen, verfügbare Farben und Artikelnummern in einer Übersicht zu sehen.",
     pages: "Seiten",
     add: "Katalog hinzufügen",
@@ -50,7 +48,6 @@ const copy = {
   },
   en: {
     eyebrow: "SAMPLE CATALOGUE",
-    intro: "Complete collection layout",
     body: "Browse the catalogue pages to see product combinations, available colours and article numbers together in one layout.",
     pages: "pages",
     add: "Add catalogue",
@@ -65,15 +62,17 @@ export function SampleCatalogDetail({ product, locale, pages, hasDesignerAccess 
   const dispatch = useDispatch();
   const t = getDictionary(locale);
   const l = copy[locale];
-  const variant = product.variants[0] || { id: `${product.id}-default`, image: product.image };
+  const variant = product.variants[0] || { id: `${product.id}-default` };
+  const cover = sampleCover(product);
+  const isBook = product.sku.startsWith("Y-DL-");
   const [added, setAdded] = useState(false);
   const [openedPage, setOpenedPage] = useState<string>();
-  const viewerPages = [product.image, ...pages].filter((page, index, all) => all.indexOf(page) === index);
+  const viewerPages = [cover, ...pages].filter((page, index, all) => all.indexOf(page) === index);
   const openedIndex = openedPage ? Math.max(0, viewerPages.indexOf(openedPage)) : 0;
   const moveOpenedPage = (direction: number) => setOpenedPage(viewerPages[(openedIndex + direction + viewerPages.length) % viewerPages.length]);
 
   const add = () => {
-    flyToCart(document.querySelector(".sample-catalog-cover img"), product.image);
+    flyToCart(document.querySelector(".sample-catalog-cover img"), cover);
     dispatch(addSample({
       lineId: `${product.id}:${variant.id}`,
       id: product.id,
@@ -81,7 +80,7 @@ export function SampleCatalogDetail({ product, locale, pages, hasDesignerAccess 
       name: product.name,
       slug: product.slug,
       categoryId: product.categoryId,
-      image: product.image,
+      image: cover,
       variantId: variant.id,
       priceUsd: product.priceUsd,
       tradePriceHidden: product.tradePriceHidden,
@@ -94,13 +93,13 @@ export function SampleCatalogDetail({ product, locale, pages, hasDesignerAccess 
   return <>
     <section className="sample-catalog-hero">
       <div className="sample-catalog-cover">
-        <Image src={product.image} alt={product.name} fill priority quality={95} sizes="(max-width: 760px) 92vw, 38vw" />
-        <ImageZoomButton label={zoomLabels[locale].zoomIn} onClick={() => setOpenedPage(product.image)} />
+        <Image src={cover} alt={product.name} fill priority quality={95} sizes="(max-width: 760px) 92vw, 38vw" />
+        <ImageZoomButton label={zoomLabels[locale].zoomIn} onClick={() => setOpenedPage(cover)} />
       </div>
       <div className="sample-catalog-hero-copy">
         <p className="eyebrow">{l.eyebrow}</p>
         <h1>{product.sku}</h1><DesignerPriceLink locale={locale} slug={product.slug} hasAccess={hasDesignerAccess} />
-        <h2>{l.intro}</h2>
+        <h2>{product.name}</h2>
         <p>{l.body}</p>
         <div className="sample-catalog-summary"><BookOpen /><span>{pages.length} {l.pages}</span></div>
         {product.availability === "on_request" ? <button type="button" className="product-availability availability-chat-button is-on_request" onClick={() => openContactChat(product.sku)}><strong>{t.product.availability}:</strong><span>{t.product.availabilityOnRequest}</span></button> : <p className={`product-availability is-${product.availability}`}><strong>{t.product.availability}:</strong><span>{product.availability === "in_stock" ? t.product.inStock : product.availability === "low_stock" ? t.product.lowStock : t.product.preorder}</span></p>}
@@ -117,16 +116,14 @@ export function SampleCatalogDetail({ product, locale, pages, hasDesignerAccess 
       </div>
       <div className="sample-layout-pages">
         {pages.map((page, index) => <button key={page} className="sample-layout-page" type="button" onClick={() => setOpenedPage(page)} aria-label={`${l.open} ${index + 1}`}>
-          {/* Source pages use many different aspect ratios; native dimensions preserve the exact catalogue layout. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={page} alt={`${product.sku} — ${l.layout.toLocaleLowerCase(locale)} ${index + 1}`} loading={index < 2 ? "eager" : "lazy"} />
+          <Image src={page} alt={`${product.sku} — ${l.layout.toLocaleLowerCase(locale)} ${index + 1}`} width={1200} height={isBook ? 1780 : 1200} sizes="(max-width: 900px) 100vw, 640px" quality={90} loading={index < 2 ? "eager" : "lazy"} />
           <ImageZoomMark label={String(index + 1).padStart(2, "0")} />
         </button>)}
       </div>
     </section>
 
     <ImageZoomViewer
-      src={openedPage || product.image}
+      src={openedPage || cover}
       alt={product.sku}
       open={Boolean(openedPage)}
       onClose={() => setOpenedPage(undefined)}

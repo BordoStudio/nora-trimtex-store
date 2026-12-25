@@ -5,7 +5,8 @@ import Image from "next/image";
 import { CartAddIcon } from "@/components/CartAddIcon";
 import { DesignerPriceLink } from "@/components/DesignerPriceLink";
 import { Box, Layers3, Ruler, Scissors, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useDispatch } from "react-redux";
 import type { Product } from "@/data/catalog";
 import { formatColourways, getDictionary, type Locale } from "@/lib/i18n";
@@ -106,6 +107,17 @@ export function ProductDetailClient({ product, locale, categoryName, copy, initi
     window.setTimeout(() => setAdded(false), 1_400);
   };
 
+  /* Phones: once the buy button has scrolled away, price and button wait at the bottom edge. */
+  const actions = useRef<HTMLDivElement>(null);
+  const [barOn, setBarOn] = useState<boolean>();
+  useEffect(() => {
+    const node = actions.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setBarOn(!entry.isIntersecting), { rootMargin: "-80px 0px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   const moveViewer = (direction: number) => setLightboxIndex((value) => {
     if (value === null) return null;
     return (value + direction + lightboxGallery.length) % lightboxGallery.length;
@@ -131,7 +143,7 @@ export function ProductDetailClient({ product, locale, categoryName, copy, initi
         <DesignerPriceLink locale={locale} slug={product.slug} hasAccess={hasDesignerAccess} />
         {product.availability === "on_request" ? <button type="button" className="product-availability availability-chat-button is-on_request" onClick={() => openContactChat(product.sku)}><strong>{t.product.availability}:</strong><span>{t.product.availabilityOnRequest}</span></button> : <p className={`product-availability is-${product.availability}`}><strong>{t.product.availability}:</strong><span>{product.availability === "in_stock" ? t.product.inStock : product.availability === "low_stock" ? t.product.lowStock : t.product.preorder}{product.availableQuantity !== undefined ? ` · ${product.availableQuantity}` : ""}</span></p>}
         {colourGallery.length > 1 && <p className="lv-colour-now" aria-live="polite">{colourCount[locale](selectedIndex + 1, variants.length)}</p>}
-        <div className="product-actions">
+        <div className="product-actions" ref={actions}>
           <button className={`button primary product-add-button${added ? " is-added" : ""}`} onClick={add} aria-live="polite"><span className="product-add-icon"><CartAddIcon added={added} /></span><span>{added ? t.product.added : t.product.add}</span></button>
         </div>
         <div className="product-facts"><span><Layers3 />{formatColourways(locale, variants.length)}</span><span><ShieldCheck />{copy.quality}</span><span><Box />{copy.samples}</span></div>
@@ -139,6 +151,11 @@ export function ProductDetailClient({ product, locale, categoryName, copy, initi
         <dl className="product-specifications"><div><dt>{copy.dimensions}</dt><dd>{lines(product.dimensions, locale)}</dd></div><div><dt>{copy.composition}</dt><dd>{lines(product.composition, locale)}</dd></div><div><dt>{copy.collection}</dt><dd>{categoryName}</dd></div><div><dt>{copy.delivery}</dt><dd>{copy.deliveryValue}</dd></div></dl>
       </div>
     </section>
+    {/* Outside the page, whose sections are layered over one another. */}
+    {barOn !== undefined && createPortal(<div className={`buy-bar${barOn ? " is-on" : ""}`} inert={!barOn}>
+      <span><small>{product.sku}{variants.length > 1 ? ` · ${l.colour} ${selectedIndex + 1}` : ""}</small>{!product.tradePriceHidden && <strong>{product.priceUsd !== undefined ? `${usd(product.priceUsd)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(product.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</strong>}</span>
+      <button type="button" className="button primary" onClick={add}>{added ? t.product.added : t.product.add}</button>
+    </div>, document.body)}
     {detailGallery.length > 0 && <section className="product-detail-media" aria-label={l.dimensionsPhoto}>
       {detailGallery.map((item, index) => {
         const label = item.kind === "sewing" ? l.sewingPhoto : l.dimensionsPhoto;
