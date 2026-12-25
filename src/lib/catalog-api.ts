@@ -1,3 +1,4 @@
+import { isNotice, withoutNotices } from "@/lib/supplier-pictures";
 import { getFallbackSpecifications, getProductSummaries, getSeedColours, getSeedFirstVariant, getSeedProductBySlug, type CategoryId, type Product } from "@/data/catalog";
 import type { Locale } from "@/lib/i18n";
 import { packColours } from "@/lib/catalog-filters";
@@ -94,11 +95,11 @@ export async function getCatalogProducts(
     const localSeedProducts = localSource(query);
     const localProductsById = new Map(localSeedProducts.flatMap((product) => [[product.id, product], [product.slug, product]]));
     const apiProducts = listed.map(({ variantColours, ...product }) => {
-      const normalizedProduct = { ...product, dimensionImage: undefined, technicalImages: undefined, variants: product.variants || [] };
+      const normalizedProduct = withoutNotices({ ...product, dimensionImage: undefined, technicalImages: undefined, variants: product.variants || [] });
       const localProduct = localProductsById.get(product.id) || localProductsById.get(product.slug);
       const pricingSource = resolvePricingSource(normalizedProduct, localProduct);
       return applyAccountPrice({
-        ...withColours(normalizedProduct, variantColours),
+        ...withColours(normalizedProduct, variantColours?.filter((variant) => !isNotice(product.id, variant.id))),
         priceUsd: pricingSource.priceUsd,
         partnerPriceUsd: pricingSource.partnerPriceUsd,
         retailPriceUsd: pricingSource.retailPriceUsd,
@@ -170,7 +171,7 @@ async function loadCatalogProductBySlug(locale: Locale, slug: string, includePri
     const payload = await response.json() as { data: Product };
     const localProduct = getSeedProductBySlug(locale, slug);
     const specifications = getFallbackSpecifications(payload.data.categoryId, locale);
-    const normalizedProduct = { ...payload.data, dimensionImage: localProduct?.dimensionImage, technicalImages: localProduct?.technicalImages, dimensions: payload.data.dimensions || localProduct?.dimensions || specifications.dimensions, composition: payload.data.composition || localProduct?.composition || specifications.composition, variants: payload.data.variants?.length ? payload.data.variants : [{ id: `${payload.data.id}-default`, image: payload.data.image }] };
+    const normalizedProduct = { ...withoutNotices(payload.data), dimensionImage: localProduct?.dimensionImage, technicalImages: localProduct?.technicalImages, dimensions: payload.data.dimensions || localProduct?.dimensions || specifications.dimensions, composition: payload.data.composition || localProduct?.composition || specifications.composition, variants: payload.data.variants?.length ? payload.data.variants : [{ id: `${payload.data.id}-default`, image: payload.data.image }] };
     const pricingSource = resolvePricingSource(normalizedProduct, localProduct);
     return accountPrice({
       ...normalizedProduct,

@@ -1,3 +1,4 @@
+import { cleanPicture, isNotice, isSpoiltDrawing } from "@/lib/supplier-pictures";
 import "server-only";
 
 import seed from "../../data/catalog.full.json";
@@ -125,7 +126,7 @@ export function getFallbackSpecifications(categoryId: CategoryId, locale: Locale
 }
 
 /** Colours read from the photos: product id → variant id → colours. An edit in the admin wins over them. */
-export const getSeedColours = (productId: string): Record<string, string> => (colourSeed as Record<string, Record<string, string>>)[productId] || {};
+export const getSeedColours = (productId: string): Record<string, string> => Object.fromEntries(Object.entries((colourSeed as Record<string, Record<string, string>>)[productId] || {}).filter(([variantId]) => !isNotice(productId, variantId)));
 
 const allSeedProducts = [...(seed as SeedProduct[]), ...(sampleSeed as SeedProduct[])];
 const firstVariants = new Map(allSeedProducts.map((product) => [product.id, product.variants?.[0]?.id]));
@@ -144,7 +145,7 @@ function toProduct(product: SeedProduct, locale: Locale): Product {
     image: assetUrl(product.primaryImageKey, 6),
     variants: (product.variants?.length ? product.variants : [{ id: `${product.id}-default`, imageKey: product.primaryImageKey }]).map((variant) => ({
       id: variant.id,
-      image: assetUrl(variant.imageKey, 7),
+      image: cleanPicture(assetUrl(variant.imageKey, 7)),
     })),
     priceUsd: product.priceUsd,
     retailPriceUsd: product.retailPriceUsd,
@@ -155,10 +156,11 @@ function toProduct(product: SeedProduct, locale: Locale): Product {
     dimensions: imported?.dimensions?.[locale] || product.dimensions?.[locale] || fallback.dimensions,
     composition: imported?.composition?.[locale] || product.composition?.[locale] || fallback.composition,
     dimensionImage: !dimensionPhotoOnlyIds.has(product.id) && (dimensionSeed as Record<string, string>)[product.id]
-      ? assetUrl((dimensionSeed as Record<string, string>)[product.id], 3)
+      ? cleanPicture(assetUrl((dimensionSeed as Record<string, string>)[product.id], 3))
       : undefined,
     technicalImages: ((technicalImageSeed as Record<string, Array<{ kind: "dimensions" | "sewing"; image: string }>>)[product.id] || [])
-      .map((item) => ({ ...item, image: assetUrl(item.image, 1) })),
+      .filter((item) => !isSpoiltDrawing(`/${item.image}`))
+      .map((item) => ({ ...item, image: cleanPicture(assetUrl(item.image, 1)) })),
   };
 }
 

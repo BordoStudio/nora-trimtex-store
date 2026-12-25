@@ -44,7 +44,7 @@ const colourCount: Record<Locale, (index: number, total: number) => string> = {
 /* "Length: 1000 mm · Neck: 80 mm" reads better one per line, with the local unit. */
 function lines(value: string | undefined, locale: Locale) {
   const text = locale === "ru" || locale === "uk" ? value?.replace(/(\d)\s*mm\b/g, "$1 мм") : value;
-  return text?.split(" · ").map((line, index) => <span key={index}>{line}</span>);
+  return text?.replace(/(мм|mm)(?=[A-ZА-ЯЄІЇҐ])/g, "$1 · ").split(" · ").map((line, index) => <span key={index}>{line}</span>);
 }
 
 export function ProductDetailClient({ product, locale, categoryName, copy, initialVariantId, hasDesignerAccess = false }: { product: Product; locale: Locale; categoryName: string; copy: DetailCopy; initialVariantId?: string; hasDesignerAccess?: boolean }) {

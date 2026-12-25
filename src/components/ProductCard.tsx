@@ -43,7 +43,7 @@ export function ProductCard({ product, locale, hasDesignerAccess = false, varian
     if (!playing || !hasColours || asked.current) return;
     const timer = window.setTimeout(() => {
       asked.current = true;
-      fetch(`/api/colours?slug=${encodeURIComponent(product.slug)}`)
+      fetch(`/api/colours?v=2&slug=${encodeURIComponent(product.slug)}`)
         .then((response) => response.ok ? response.json() as Promise<{ data: string[] }> : { data: [] })
         .then(({ data }) => setColours([product.image, ...data.filter((image) => image !== product.image)]))
         .catch(() => { asked.current = false; });

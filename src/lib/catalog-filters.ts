@@ -1,3 +1,4 @@
+import { cleanPicture } from "@/lib/supplier-pictures";
 import type { Product } from "@/data/catalog";
 import { categoryIds, type CategoryId } from "@/data/categories";
 import { getDictionary, type Locale } from "@/lib/i18n";
@@ -132,7 +133,7 @@ export function inColour(product: Product, colours: ColourId[]): { product: Prod
   if (!packed) return { product };
   const [id, custom] = packed.split(" ");
   if (custom === "-") return { product };
-  const image = custom || usualImage(product, id);
+  const image = cleanPicture(custom || usualImage(product, id));
   return { product: { ...product, image, variants: [{ id, image }] }, variantId: id };
 }
 

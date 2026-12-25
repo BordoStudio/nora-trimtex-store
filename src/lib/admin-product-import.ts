@@ -1,3 +1,4 @@
+import { noticeHashes } from "@/lib/supplier-pictures";
 import "server-only";
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
@@ -202,10 +203,14 @@ async function uploadRemoteImages(folder: string, images: ChinaListingProduct["v
     if (!contentType.startsWith("image/")) throw new Error(`Файл ${image.id} не является изображением.`);
     const body = await response.arrayBuffer();
     if (body.byteLength > 12 * 1024 * 1024) throw new Error(`Изображение ${image.id} больше 12 МБ.`);
+    // "made to order, ask your manager" cards are not photos of the goods
+    const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", body))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    if (noticeHashes.has(digest)) continue;
     const key = `products/china/${folder}/${image.id}.${extensionFor(contentType)}`;
     await bucket.put(key, body, { httpMetadata: { contentType, cacheControl: "public, max-age=31536000, immutable" }, customMetadata: { source: image.imageUrl } });
     uploaded.push({ id: image.id, key });
   }
+  if (!uploaded.length) throw new Error("У товара нет ни одной настоящей фотографии.");
   return uploaded;
 }
 
