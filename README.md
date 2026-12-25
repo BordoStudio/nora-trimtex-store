@@ -107,6 +107,21 @@ pnpm build:cloudflare
 pnpm dry-run:cloudflare
 ```
 
+### Automatic deployment
+
+Pushes to `main` are deployed by Cloudflare Workers Builds, connected once in the dashboard of the account that owns the `nora-trimtex` Worker (Workers & Pages → `nora-trimtex` → Settings → Builds):
+
+| Setting | Value |
+| --- | --- |
+| Repository | `BordoStudio/nora-trimtex-store` |
+| Production branch | `main` |
+| Build command | `pnpm build:cloudflare` |
+| Deploy command | `npx opennextjs-cloudflare deploy` |
+| Root directory | `/` |
+| Builds for other branches | off |
+
+No build variables are needed: public addresses come from `wrangler.jsonc` and the code defaults. Secrets stay in the Worker. To roll back, open the Worker's Deployments tab and restore the previous version, or revert the commit.
+
 `public/.assetsignore` prevents the local 1.9 GB product library from being included in the Worker deployment. Product, colour, dimension and technical images resolve through `NEXT_PUBLIC_ASSETS_URL`; local paths remain available only as a development fallback.
 
 The R2 gateway configuration is `deploy/wrangler.assets.jsonc`. It allows public `GET` and `HEAD` only for known asset prefixes, never exposes bucket listing, and accepts uploads only while a temporary deployment token is present. The transfer script uploads bytes unchanged and resumes by comparing file sizes:
