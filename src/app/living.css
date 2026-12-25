@@ -4,12 +4,12 @@
 .living > canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .living.is-live > img { opacity:0; }
 
-.lv-banner { position:relative; isolation:isolate; overflow:hidden; height:clamp(400px,50svh,500px); margin-top:-84px; color:#fff6e8; }
+.lv-banner { position:relative; isolation:isolate; overflow:hidden; height:clamp(340px,40svh,430px); margin-top:-84px; color:#fff6e8; }
 .lv-banner > .living { z-index:-1; }
 .lv-banner .living > img.lv-row { inset:auto; top:30px; right:2vw; width:auto; max-width:58vw; height:calc(100% - 40px); aspect-ratio:5/3; object-fit:fill; }
 .lv-banner .living > img.lv-piece { inset:-6% -3% auto auto; width:min(54vw,860px); height:118%; }
 .lv-banner .living > img.lv-set { inset:auto; top:78px; right:4vw; width:auto; height:calc(100% - 78px); aspect-ratio:11/9; object-fit:fill; }
-.lv-banner-copy { position:absolute; left:5vw; bottom:40px; width:min(36vw,560px); }
+.lv-banner-copy { position:absolute; left:5vw; bottom:30px; width:min(36vw,560px); }
 .lv-banner h1 { margin:0; font:400 clamp(34px,3.7vw,58px)/1.06 var(--serif); letter-spacing:-.03em; overflow-wrap:break-word; }
 .lv-banner p { max-width:420px; margin:14px 0 0; font-size:16px; line-height:1.55; }
 
@@ -149,7 +149,7 @@
   .product-card .product-meta small { font-size:10px; }
   .product-card .product-card-commerce .product-stock,.product-card-footer .designer-price-link,.product-card .product-meta > span { font-size:11px; }
   .product-card .original-name { font-size:12px; }
-  .lv-banner { height:470px; margin-top:-72px; }
+  .lv-banner { height:410px; margin-top:-72px; }
   .lv-banner .living > img.lv-set { top:70px; right:50%; height:250px; transform:translateX(50%); }
   .lv-about { display:flex; align-items:flex-end; height:auto; min-height:max(88svh,700px); margin-top:-72px; padding:min(46svh,410px) 22px 40px; }
   .lv-about:after { content:""; position:absolute; z-index:-1; inset:34% 0 0; background:linear-gradient(transparent,rgba(20,6,12,.86) 46%); }
@@ -179,3 +179,53 @@
   .contact-chat.is-away:not(:focus-within) .chat-launcher { transform:translateY(calc(100% + 20px)); opacity:0; pointer-events:none; }
 }
 @media (prefers-reduced-motion:reduce) { .contact-chat .chat-launcher { transition:none; } }
+
+/* forms: fields must read as fields on the cream card */
+.account-form input,.trade-login-form > div,.drawer-form input,.drawer-form textarea,.chat-body input,.chat-body textarea { border:1px solid #b9a07c; background:#fff; }
+.account-form input::placeholder,.drawer-form input::placeholder,.drawer-form textarea::placeholder,.chat-body input::placeholder,.chat-body textarea::placeholder { color:#75675a; opacity:1; font:inherit; }
+.chat-body input,.chat-body textarea,.drawer-form input,.drawer-form textarea { font-family:inherit; font-size:16px; }
+.cart-total strong.is-words,.checkout-overview strong.is-words { font-size:18px; line-height:1.25; }
+.cart-item-price { font-size:14px; }
+.cart-total > span { font-size:12px; letter-spacing:0; text-transform:none; line-height:1.35; color:var(--ink); }
+
+/* the way to an order is one dark button; everything else stays gold */
+.product-actions .button.primary,.cart-summary .button.primary,.drawer-form .button.primary { background:var(--ink); border-color:var(--ink); color:#fffaf2; }
+.product-actions .button.primary:hover,.cart-summary .button.primary:hover,.drawer-form .button.primary:hover { background:#5d4030; border-color:#5d4030; color:#fffaf2; }
+.product-detail-copy .product-actions { margin:14px 0 26px; }
+.product-detail-copy .lv-colour-now { margin:20px 0 0; }
+.main-nav .nav-trigger.is-here { background:var(--cream); }
+
+.faq-list summary { padding-right:44px; }
+.faq-list summary:before,.faq-list summary:after { content:""; position:absolute; right:4px; top:50%; width:18px; height:1.5px; margin-top:-1px; background:var(--clay); transition:transform .25s; }
+.faq-list summary:after { transform:rotate(90deg); }
+.faq-list details[open] summary:after { transform:none; }
+
+.cart-drawer .cart-total > span,.cart-drawer .quote-note { font-size:13px; color:var(--ink); opacity:.85; }
+.cart-drawer .quote-note { font-family:inherit; line-height:1.5; }
+.cart-drawer .drawer-title small,.cart-drawer .drawer-item-copy > small,.cart-drawer .cart-variant,.cart-drawer .checkout-overview > span { font-size:12px; letter-spacing:.02em; text-transform:none; }
+.cart-drawer .cart-item-price { font-size:14px; }
+.account-register-page h1,.account-register-page h2 { font-size:clamp(34px,3.2vw,44px); line-height:1.1; }
+.account-form label > span,.account-form label { letter-spacing:.02em; }
+@media(max-width:700px) { .product-card .original-name { margin-left:3px; } }
+.product-add-button .product-add-icon { background:#f3e2c2; border-color:transparent; color:var(--ink); }
+.product-add-button.is-added .product-add-icon { background:#6f8063; color:#fffaf2; }
+
+/* small print and touch: nothing to read under 11px, nothing to tap thinner than a fingertip */
+.result-count,.result-count span,.product-card .new-badge,.product-card .product-meta small,.designer-page .eyebrow { font-size:11px; }
+.registration-card > span,.account-panel > span { font-size:12px; letter-spacing:.02em; text-transform:none; }
+.registration-intro { color:#6b5a4b; }
+.image-zoom-mark span { font-size:11px; }
+@media(hover:none) {
+  .product-card .product-stock,.product-card .product-price,.product-detail-copy .designer-price-link,.product-detail-copy .availability-chat-button,.registration-back,.site-header .brand,.storefront-footer-logo { position:relative; }
+  .product-detail-copy .designer-price-link:after,.registration-back:after { content:""; position:absolute; inset:-14px -8px; }
+  .product-detail-copy .availability-chat-button:after { content:""; position:absolute; inset:-12px 0; }
+  .site-header .brand:after,.storefront-footer-logo:after { content:""; position:absolute; inset:-8px 0; }
+}
+/* the question button does not float over an open window */
+body:has([aria-modal="true"],.search-layer) .contact-chat { visibility:hidden; }
+@media(max-width:700px) { .catalog-empty { padding-top:44px; padding-bottom:44px; } }
+
+/* banner grows with its text, so a long title never slides under the header */
+.lv-banner { display:flex; align-items:flex-end; height:auto; min-height:clamp(340px,40svh,430px); padding:108px 5vw 30px; }
+.lv-banner-copy { position:relative; left:auto; right:auto; bottom:auto; }
+@media(max-width:700px) { .lv-banner { min-height:410px; padding:100px 22px 26px; }.lv-banner-copy { width:100%; } }

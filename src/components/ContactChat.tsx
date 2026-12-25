@@ -83,7 +83,7 @@ export function ContactChat({ locale }: { locale: Locale }) {
     setOpen((value) => !value);
   };
 
-  return <div className={`contact-chat${open ? " is-open" : ""}${!open && (scrolled || overGoods) ? " is-small" : ""}${!open && away ? " is-away" : ""}`}>
+  return <div className={`contact-chat${open ? " is-open" : ""}${!open && (scrolled || overGoods) ? " is-small" : ""}${!open && (away || /\/account(\/|$)/.test(pathname)) ? " is-away" : ""}`}>
     {open && <div className="chat-panel" ref={dialog} role="dialog" aria-modal="false" aria-label={t.title}>
       <header><strong>{t.title}</strong><button type="button" onClick={() => setOpen(false)} aria-label={t.close}><X /></button></header>
       <div className="chat-body">

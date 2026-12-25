@@ -54,7 +54,7 @@ export function AccountPanel({ locale, onClose, designer = false, returnTo }: { 
 
   return <section className={`account-panel account-auth${designer ? " designer-auth" : ""}`} role={designer ? undefined : "dialog"} aria-modal={designer ? undefined : true} aria-label={t.title} onClick={(event) => event.stopPropagation()}>
     {!designer && <button type="button" className="account-close" onClick={onClose} aria-label={t.close}><X /></button>}
-    <span>NORA TRIMTEX ACCOUNT</span><h2>{t.title}</h2>
+    <span>{{ ru: "Аккаунт Nora TrimTex", uk: "Акаунт Nora TrimTex", de: "Nora TrimTex Konto", en: "Nora TrimTex account" }[locale]}</span><h2>{t.title}</h2>
     {user ? <div className="account-profile"><CheckCircle2 /><strong>{user.firstName} {user.lastName}</strong><p>{user.email}</p><small>{user.role}</small><button className="button outline" onClick={async () => { await fetch("/api/account/logout", { method: "POST" }); window.location.reload(); }}><LogOut size={16} />{t.logout}</button></div> : <>
       <form className="account-form" onSubmit={submit}>
         <label>{t.email}<input name="email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setIssue(""); }} /></label>

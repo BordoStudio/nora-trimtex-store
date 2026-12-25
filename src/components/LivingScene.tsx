@@ -101,6 +101,7 @@ void main(){
   } else {
     vec3 d=moved(uv,0.); vec2 s=uv-d.xy;
     if(motion>=1&&shaped>.5) s-=look*(textureLod(relief,clamp(s,.001,.999),1.).b-.5)*(motion==2||motion==7?.3:1.);
+    if(motion==1){ vec2 pin=smoothstep(vec2(0.),vec2(.07),uv)*smoothstep(vec2(0.),vec2(.07),1.-uv); s=mix(uv,s,pin.x*pin.y); }
     if(motion>=2&&(s.x<0.||s.x>1.||s.y>1.||(s.y<0.&&motion==6))) discard;
     c=look_up(clamp(s,vec2(.001),vec2(.999)),d.z);
     if(motion==0&&shaped<.5) c.rgb*=1.+.03*sin(t*.31)*sin(t*.17+1.);

@@ -24,8 +24,8 @@ const sampleIntro = {
 };
 
 const categoryBody = {
-  en: (name: string) => `Explore ${name.toLocaleLowerCase("en")} for curtains and interior textiles. Check availability.`,
-  de: (name: string) => `Entdecken Sie ${name} für Vorhänge und textile Raumgestaltung. Verfügbarkeit prüfen.`,
+  en: (name: string) => `${name} for curtains and interior textiles. Check availability.`,
+  de: (name: string) => `${name} für Vorhänge und textile Raumgestaltung. Verfügbarkeit prüfen.`,
   uk: (name: string) => `${name} для штор та інтер’єрного текстилю. Дізнавайтеся про наявність.`,
   ru: (name: string) => `${name} для штор и интерьерного текстиля. Узнавайте наличие.`,
 };

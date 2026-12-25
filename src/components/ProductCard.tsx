@@ -1,5 +1,6 @@
 "use client";
 
+import { usd } from "@/lib/money";
 import Image from "next/image";
 import { CartAddIcon } from "@/components/CartAddIcon";
 import { DesignerPriceLink } from "@/components/DesignerPriceLink";
@@ -95,7 +96,7 @@ export function ProductCard({ product, locale, hasDesignerAccess = false, varian
       {product.availability === "on_request"
         ? <button type="button" className="product-stock availability-chat-button is-on_request" onClick={() => openContactChat(product.sku)}>{t.product.availabilityOnRequest}</button>
         : <Link className={`product-stock is-${product.availability}`} href={href}>{product.availability === "in_stock" ? t.product.inStock : product.availability === "low_stock" ? t.product.lowStock : t.product.preorder}{product.availableQuantity !== undefined ? ` · ${product.availableQuantity}` : ""}</Link>}
-      {!product.tradePriceHidden && <Link className="product-price" href={href}>{product.priceUsd !== undefined ? `$${product.priceUsd.toFixed(2)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(product.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</Link>}
+      {!product.tradePriceHidden && <Link className="product-price" href={href}>{product.priceUsd !== undefined ? `${usd(product.priceUsd)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(product.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</Link>}
     </div>
     <div className="product-card-footer">
       <DesignerPriceLink locale={locale} slug={product.slug} hasAccess={hasDesignerAccess} />

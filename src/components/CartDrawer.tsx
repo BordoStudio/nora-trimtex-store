@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
+import { usd } from "@/lib/money";
 import Link from "next/link";
 import { usePanelFocus } from "@/lib/usePanelFocus";
 import { ArrowLeft, ArrowRight, CheckCircle2, Minus, PackageOpen, Plus, Trash2, X } from "lucide-react";
@@ -29,6 +30,8 @@ export function CartDrawer({ locale }: { locale: Locale }) {
   const [orderId, setOrderId] = useState("");
   const pricedSubtotal = items.reduce((sum, item) => sum + (item.tradePriceHidden ? 0 : item.priceUsd ?? 0) * item.quantity, 0);
   const hasUnpricedItems = items.some((item) => item.tradePriceHidden || item.priceUsd === undefined);
+  const allUnpriced = items.every((item) => item.tradePriceHidden || item.priceUsd === undefined);
+  const subtotal = allUnpriced ? t.product.priceOnRequest : usd(pricedSubtotal);
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const formatItems = (count: number) => {
     if (locale === "ru") {
@@ -44,7 +47,6 @@ export function CartDrawer({ locale }: { locale: Locale }) {
     if (locale === "en") return `${count} ${count === 1 ? "item" : "items"}`;
     return `${count} Artikel`;
   };
-  const formatUsd = (value: number) => new Intl.NumberFormat(locale === "de" ? "de-DE" : locale === "uk" ? "uk-UA" : locale === "ru" ? "ru-RU" : "en-US", { style: "currency", currency: "USD" }).format(value);
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
@@ -88,13 +90,13 @@ export function CartDrawer({ locale }: { locale: Locale }) {
         {step === "cart" && (items.length === 0 ? <div className="empty-cart"><PackageOpen /><p>{t.samples.empty}</p><button className="button outline" onClick={close}>{copy.continue}</button></div> : <>
           <div className="drawer-items">{items.map((item) => <div className="drawer-item" key={item.lineId}>
             <Link className="drawer-item-image" href={`/${locale}/product/${item.slug}`} onClick={() => dispatch(setCartOpen(false))}><img src={item.image} alt={item.sku} width="96" height="112" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/brand/product-placeholder.svg"; }} /></Link>
-            <div className="drawer-item-copy"><small>ART. {item.sku}</small><strong>{item.name}</strong>{item.variantLabel && <span className="cart-variant">{item.variantLabel}</span>}{!item.tradePriceHidden && <span className="cart-item-price">{item.priceUsd !== undefined ? `${formatUsd(item.priceUsd)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(item.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</span>}<div className="quantity-control"><button type="button" onClick={() => dispatch(decrementItem(item.lineId))} aria-label={copy.decrease}><Minus /></button><b>{item.quantity}</b><button type="button" onClick={() => dispatch(incrementItem(item.lineId))} aria-label={copy.increase}><Plus /></button></div></div>
+            <div className="drawer-item-copy"><small>{locale === "ru" || locale === "uk" ? "Арт." : "Art."} {item.sku}</small><strong>{item.name}</strong>{item.variantLabel && <span className="cart-variant">{item.variantLabel}</span>}{!item.tradePriceHidden && <span className="cart-item-price">{item.priceUsd !== undefined ? `${usd(item.priceUsd)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(item.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</span>}<div className="quantity-control"><button type="button" onClick={() => dispatch(decrementItem(item.lineId))} aria-label={copy.decrease}><Minus /></button><b>{item.quantity}</b><button type="button" onClick={() => dispatch(incrementItem(item.lineId))} aria-label={copy.increase}><Plus /></button></div></div>
             <button className="drawer-remove" aria-label={copy.remove} onClick={() => dispatch(removeSample(item.lineId))}><Trash2 size={17} /></button>
           </div>)}</div>
-          <div className="cart-summary"><div className="cart-total"><span>{t.samples.subtotal}</span><strong>{formatUsd(pricedSubtotal)}</strong>{hasUnpricedItems && <small>{t.samples.includesOnRequest}</small>}</div><button className="button primary wide" onClick={() => setStep("checkout")}>{copy.proceed}<ArrowRight /></button><button className="cart-continue" onClick={close}>{copy.continue}</button></div>
+          <div className="cart-summary"><div className="cart-total"><span>{t.samples.subtotal}</span><strong className={allUnpriced ? "is-words" : undefined}>{subtotal}</strong>{hasUnpricedItems && !allUnpriced && <small>{t.samples.includesOnRequest}</small>}</div><button className="button primary wide" onClick={() => setStep("checkout")}>{copy.proceed}<ArrowRight /></button><button className="cart-continue" onClick={close}>{copy.continue}</button></div>
         </>)}
         {step === "checkout" && items.length > 0 && <form className="drawer-form" onSubmit={submit}>
-          <div className="checkout-overview"><span>{formatItems(itemCount)}</span><strong>{formatUsd(pricedSubtotal)}</strong>{hasUnpricedItems && <small>{t.samples.includesOnRequest}</small>}</div>
+          <div className="checkout-overview"><span>{formatItems(itemCount)}</span><strong className={allUnpriced ? "is-words" : undefined}>{subtotal}</strong>{hasUnpricedItems && !allUnpriced && <small>{t.samples.includesOnRequest}</small>}</div>
           <div className="form-row"><input name="name" autoComplete="name" aria-label={t.samples.name} required minLength={2} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder={t.samples.name} /><input name="email" autoComplete="email" aria-label={t.samples.email} required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder={t.samples.email} /></div>
           <div className="form-row"><input name="phone" autoComplete="tel" aria-label={t.samples.phone} required type="tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder={t.samples.phone} /><input name="company" autoComplete="organization" aria-label={t.samples.company} value={form.company} onChange={(event) => setForm({ ...form, company: event.target.value })} placeholder={t.samples.company} /></div>
           <div className="form-row"><input name="country" autoComplete="country-name" aria-label={t.samples.country} required value={form.country} onChange={(event) => setForm({ ...form, country: event.target.value })} placeholder={t.samples.country} /><input name="city" autoComplete="address-level2" aria-label={t.samples.city} required value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })} placeholder={t.samples.city} /></div>

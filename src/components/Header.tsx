@@ -98,9 +98,9 @@ export function Header({ locale }: { locale: Locale }) {
       </Link>
       <nav className="main-nav" aria-label={a11y.navigation}>
         <Link href={`/${locale}`} aria-current={pathname === `/${locale}` ? "page" : undefined}>{t.nav.home}</Link>
-        <button type="button" className={catalogOpen ? "nav-trigger active" : "nav-trigger"} onClick={toggleCatalog} aria-expanded={catalogOpen}> {t.nav.catalog}<ChevronDown size={13} /></button>
+        <button type="button" className={`nav-trigger${catalogOpen ? " active" : ""}${/\/(catalog|product)(\/|$)/.test(pathname) ? " is-here" : ""}`} onClick={toggleCatalog} aria-expanded={catalogOpen}> {t.nav.catalog}<ChevronDown size={13} /></button>
         <Link href={`/${locale}/about`} aria-current={pathname === `/${locale}/about` ? "page" : undefined}>{t.nav.story}</Link>
-        <Link href={`/${locale}/designers`}>{designerCopy[locale].label}</Link>
+        <Link href={`/${locale}/designers`} aria-current={pathname === `/${locale}/designers` ? "page" : undefined}>{designerCopy[locale].label}</Link>
       </nav>
       <div className="header-actions">
         <button type="button" className="search-trigger" aria-label={t.nav.search} aria-expanded={searchOpen} onClick={() => setActivePanel("search")}><Search size={18} /><span>{t.nav.search}</span></button>

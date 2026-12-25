@@ -1,5 +1,6 @@
 "use client";
 
+import { usd } from "@/lib/money";
 import Image from "next/image";
 import { CartAddIcon } from "@/components/CartAddIcon";
 import { DesignerPriceLink } from "@/components/DesignerPriceLink";
@@ -126,15 +127,15 @@ export function ProductDetailClient({ product, locale, categoryName, copy, initi
       <div className="product-detail-copy">
         <p className="eyebrow">{categoryName}</p>
         <h1>{product.sku}</h1>
-        {!product.tradePriceHidden && <p className="product-detail-price">{product.priceUsd !== undefined ? `$${product.priceUsd.toFixed(2)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(product.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</p>}
+        {!product.tradePriceHidden && <p className="product-detail-price">{product.priceUsd !== undefined ? `${usd(product.priceUsd)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(product.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</p>}
         <DesignerPriceLink locale={locale} slug={product.slug} hasAccess={hasDesignerAccess} />
         {product.availability === "on_request" ? <button type="button" className="product-availability availability-chat-button is-on_request" onClick={() => openContactChat(product.sku)}><strong>{t.product.availability}:</strong><span>{t.product.availabilityOnRequest}</span></button> : <p className={`product-availability is-${product.availability}`}><strong>{t.product.availability}:</strong><span>{product.availability === "in_stock" ? t.product.inStock : product.availability === "low_stock" ? t.product.lowStock : t.product.preorder}{product.availableQuantity !== undefined ? ` · ${product.availableQuantity}` : ""}</span></p>}
-        <div className="product-facts"><span><Layers3 />{formatColourways(locale, variants.length)}</span><span><ShieldCheck />{copy.quality}</span><span><Box />{copy.samples}</span></div>
-        <p className="product-description">{copy.description}</p>
         {colourGallery.length > 1 && <p className="lv-colour-now" aria-live="polite">{colourCount[locale](selectedIndex + 1, variants.length)}</p>}
         <div className="product-actions">
           <button className={`button primary product-add-button${added ? " is-added" : ""}`} onClick={add} aria-live="polite"><span className="product-add-icon"><CartAddIcon added={added} /></span><span>{added ? t.product.added : t.product.add}</span></button>
         </div>
+        <div className="product-facts"><span><Layers3 />{formatColourways(locale, variants.length)}</span><span><ShieldCheck />{copy.quality}</span><span><Box />{copy.samples}</span></div>
+        <p className="product-description">{copy.description}</p>
         <dl className="product-specifications"><div><dt>{copy.dimensions}</dt><dd>{lines(product.dimensions, locale)}</dd></div><div><dt>{copy.composition}</dt><dd>{lines(product.composition, locale)}</dd></div><div><dt>{copy.collection}</dt><dd>{categoryName}</dd></div><div><dt>{copy.delivery}</dt><dd>{copy.deliveryValue}</dd></div></dl>
       </div>
     </section>
