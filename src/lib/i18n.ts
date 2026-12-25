@@ -60,5 +60,6 @@ export const formatColourways = (locale: Locale, count: number) => {
     const last = count % 10;
     return `${count} ${lastTwo >= 11 && lastTwo <= 14 ? "варіантів кольору" : last === 1 ? "варіант кольору" : last >= 2 && last <= 4 ? "варіанти кольору" : "варіантів кольору"}`;
   }
+  if (count === 1) return locale === "de" ? "1 Farbvariante" : "1 colourway";
   return `${count} ${dictionaries[locale].product.colours}`;
 };
