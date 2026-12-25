@@ -5,7 +5,7 @@ import { Header } from "@/components/Header";
 import { CartDrawer } from "@/components/CartDrawer";
 import { ContactChat } from "@/components/ContactChat";
 import { isLocale } from "@/lib/i18n";
-import { languageAlternates, siteUrl } from "@/lib/site";
+import { languageAlternates, siteUrl, shareCard } from "@/lib/site";
 import { getPartnerPricingContext } from "@/lib/partner-pricing";
 import { DocumentLanguage } from "@/components/DocumentLanguage";
 import { StoreFooter } from "@/components/StoreFooter";
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { default: homeTitles[locale], template: "%s · Nora TrimTex" },
     description: descriptions[locale],
     alternates: { canonical: `${siteUrl}/${locale}`, languages: languageAlternates() },
-    openGraph: { locale, url: `${siteUrl}/${locale}`, title: homeTitles[locale], description: descriptions[locale] },
+    openGraph: { ...shareCard, locale, url: `${siteUrl}/${locale}`, title: homeTitles[locale], description: descriptions[locale] },
   };
 }
 

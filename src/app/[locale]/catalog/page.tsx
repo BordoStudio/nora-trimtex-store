@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { CatalogClient, type CatalogIntros } from "@/components/CatalogClient";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { getCatalogProducts } from "@/lib/catalog-api";
-import { jsonLd, languageAlternates, siteUrl } from "@/lib/site";
+import { jsonLd, languageAlternates, siteUrl, shareCard } from "@/lib/site";
 import { getPartnerPricingContext } from "@/lib/partner-pricing";
 import { categoryIds, type CategoryId } from "@/data/categories";
 import { exactCategory, filterCopy, filterProducts, readSelection } from "@/lib/catalog-filters";
@@ -49,10 +49,11 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (!isLocale(locale)) return {};
   const category = exactCategory(await requestedSelection(searchParams));
   const dictionary = getDictionary(locale);
-  const title = category ? `${dictionary.categories[category]} — ${dictionary.catalog.title}` : dictionary.catalog.title;
+  const heading = dictionary.catalog.title.replace(/\.$/, "");
+  const title = category ? `${dictionary.categories[category]} — ${heading}` : heading;
   const path = category ? `/catalog?category=${category}` : "/catalog";
   const description = category ? `${dictionary.categories[category]}. ${descriptions[locale]}` : descriptions[locale];
-  return { title, description, alternates: { canonical: `${siteUrl}/${locale}${path}`, languages: languageAlternates(path) }, openGraph: { url: `${siteUrl}/${locale}${path}`, title, description } };
+  return { title, description, alternates: { canonical: `${siteUrl}/${locale}${path}`, languages: languageAlternates(path) }, openGraph: { ...shareCard, url: `${siteUrl}/${locale}${path}`, title, description } };
 }
 
 export default async function CatalogPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {

@@ -1,3 +1,4 @@
+import { productTitle } from "@/lib/product-name";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
@@ -12,13 +13,13 @@ import { jsonLd, languageAlternates, siteUrl } from "@/lib/site";
 import { getPartnerPricingContext } from "@/lib/partner-pricing";
 import samplePageSeed from "../../../../../data/catalog.sample-pages.json";
 
-function productDescription(locale: "ru" | "uk" | "de" | "en", product: { sku: string; name: string; dimensions?: string; composition?: string }, category: string) {
-  const details = [product.dimensions, product.composition].filter(Boolean).join(" · ");
+function productDescription(locale: "ru" | "uk" | "de" | "en", product: { sku: string; name: string; dimensions?: string; composition?: string }) {
+  const details = [product.dimensions, product.composition].filter(Boolean).join(" · ").replace(/(\d)\s*mm\b/g, locale === "ru" || locale === "uk" ? "$1 мм" : "$1 mm");
   const text = {
-    ru: `${category} ${product.sku}: ${product.name}. ${details}. Цветовые варианты, наличие и заказ в Nora TrimTex.`,
-    uk: `${category} ${product.sku}: ${product.name}. ${details}. Кольорові варіанти, наявність і замовлення в Nora TrimTex.`,
-    de: `${category} ${product.sku}: ${product.name}. ${details}. Farbvarianten, Verfügbarkeit und Bestellung bei Nora TrimTex.`,
-    en: `${category} ${product.sku}: ${product.name}. ${details}. Colourways, availability and ordering from Nora TrimTex.`,
+    ru: `${productTitle(product.name, product.sku)}. ${details}. Цветовые варианты, наличие и заказ в Nora TrimTex.`,
+    uk: `${productTitle(product.name, product.sku)}. ${details}. Кольорові варіанти, наявність і замовлення в Nora TrimTex.`,
+    de: `${productTitle(product.name, product.sku)}. ${details}. Farbvarianten, Verfügbarkeit und Bestellung bei Nora TrimTex.`,
+    en: `${productTitle(product.name, product.sku)}. ${details}. Colourways, availability and ordering from Nora TrimTex.`,
   }[locale];
   return text.replace(/\.\s*\./g, ".").slice(0, 300);
 }
@@ -41,8 +42,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (!isLocale(locale)) return {};
   const product = await getCatalogProductBySlug(locale, slug, true, "retail");
   if (!product) return {};
-  const description = productDescription(locale, product, getDictionary(locale).categories[product.categoryId]);
-  const title = `${product.sku} — ${product.name}`;
+  const description = productDescription(locale, product);
+  const title = productTitle(product.name, product.sku);
   const path = `/product/${product.slug}`;
   return {
     title,
@@ -69,14 +70,14 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const requestedVariant = (await searchParams).variant;
   const initialVariantId = product.variants.some((variant) => variant.id === requestedVariant) ? requestedVariant : product.variants[0]?.id;
   const productUrl = `${siteUrl}/${locale}/product/${product.slug}`;
-  const seoDescription = productDescription(locale, product, t.categories[product.categoryId]);
+  const seoDescription = productDescription(locale, product);
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "ProductGroup",
         "@id": `${productUrl}#product`,
-        name: `${product.sku} — ${product.name}`,
+        name: productTitle(product.name, product.sku),
         description: seoDescription,
         productGroupID: product.sku,
         sku: product.sku,

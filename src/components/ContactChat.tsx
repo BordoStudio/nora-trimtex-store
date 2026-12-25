@@ -41,6 +41,23 @@ export function ContactChat({ locale }: { locale: Locale }) {
     return () => window.removeEventListener(OPEN_CONTACT_CHAT_EVENT, openWithMessage);
   }, []);
 
+  /* The button must not sit on goods: it folds to an icon off the top of the page and, on phones, steps aside while scrolling down. */
+  const overGoods = /\/(catalog|product)(\/|$)/.test(pathname);
+  const [scrolled, setScrolled] = useState(false);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 160);
+      if (Math.abs(y - last) < 8) return;
+      setAway(y > last && y > 160);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -66,7 +83,7 @@ export function ContactChat({ locale }: { locale: Locale }) {
     setOpen((value) => !value);
   };
 
-  return <div className={open ? "contact-chat is-open" : "contact-chat"}>
+  return <div className={`contact-chat${open ? " is-open" : ""}${!open && (scrolled || overGoods) ? " is-small" : ""}${!open && away ? " is-away" : ""}`}>
     {open && <div className="chat-panel" ref={dialog} role="dialog" aria-modal="false" aria-label={t.title}>
       <header><strong>{t.title}</strong><button type="button" onClick={() => setOpen(false)} aria-label={t.close}><X /></button></header>
       <div className="chat-body">

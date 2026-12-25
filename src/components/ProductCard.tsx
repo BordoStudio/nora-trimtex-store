@@ -9,6 +9,7 @@ import { useDispatch } from "react-redux";
 import type { Product } from "@/data/catalog";
 import { formatColourways, getDictionary, type Locale } from "@/lib/i18n";
 import { ImageZoomButton, ImageZoomViewer, zoomLabels } from "@/components/ImageZoomViewer";
+import { cardName } from "@/lib/product-name";
 import { openContactChat } from "@/lib/contact-chat";
 import { addSample } from "@/store/cartSlice";
 import { flyToCart } from "@/lib/flyToCart";
@@ -25,6 +26,7 @@ export function ProductCard({ product, locale, hasDesignerAccess = false, varian
   const [colours, setColours] = useState<string[]>([]);
   const asked = useRef(false);
   const count = colours.length;
+  const name = cardName(product.name, product.sku, t.categories[product.categoryId]);
   const href = `/${locale}/product/${product.slug}${variantId ? `?variant=${encodeURIComponent(variantId)}` : ""}`;
   const hasColours = product.variantCount > 1 && !oneColour;
 
@@ -87,7 +89,7 @@ export function ProductCard({ product, locale, hasDesignerAccess = false, varian
       <div><small>{t.categories[product.categoryId]}</small><h3>{product.sku}</h3></div>
       <span>{formatColourways(locale, product.variantCount)}</span>
       </div>
-      <span className="original-name">{product.name}</span>
+      {name && <span className="original-name">{name}</span>}
     </Link>
     <div className="product-card-commerce">
       {product.availability === "on_request"

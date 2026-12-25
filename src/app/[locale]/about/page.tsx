@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
-import { languageAlternates, siteUrl } from "@/lib/site";
+import { languageAlternates, siteUrl, shareCard } from "@/lib/site";
 
 const pillarTypes = ["tassel-trim", "decorative-tapes", "holdbacks"] as const;
 
@@ -53,10 +53,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const copy = content[locale];
   const path = "/about";
   return {
-    title: copy.eyebrow,
+    title: copy.eyebrow.charAt(0) + copy.eyebrow.slice(1).toLowerCase(),
     description: copy.intro,
     alternates: { canonical: `${siteUrl}/${locale}${path}`, languages: languageAlternates(path) },
-    openGraph: { url: `${siteUrl}/${locale}${path}`, title: copy.title, description: copy.intro },
+    openGraph: { ...shareCard, url: `${siteUrl}/${locale}${path}`, title: copy.title, description: copy.intro },
   };
 }
 
