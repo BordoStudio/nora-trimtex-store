@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { CatalogBanner } from "@/components/CatalogBanner";
 import { CatalogClient } from "@/components/CatalogClient";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { getCatalogProducts } from "@/lib/catalog-api";
@@ -24,8 +25,15 @@ const sampleIntro = {
 const categoryBody = {
   en: (name: string) => `Explore ${name.toLocaleLowerCase("en")} for curtains and interior textiles. Check availability.`,
   de: (name: string) => `Entdecken Sie ${name} für Vorhänge und textile Raumgestaltung. Verfügbarkeit prüfen.`,
-  uk: (name: string) => `Перегляньте ${name.toLocaleLowerCase("uk")} для штор та інтер’єрного текстилю. Дізнавайтеся про наявність.`,
-  ru: (name: string) => `Посмотрите ${name.toLocaleLowerCase("ru")} для штор и интерьерного текстиля. Узнавайте наличие.`,
+  uk: (name: string) => `${name} для штор та інтер’єрного текстилю. Дізнавайтеся про наявність.`,
+  ru: (name: string) => `${name} для штор и интерьерного текстиля. Узнавайте наличие.`,
+};
+
+const homeBody = {
+  en: "Decorative wreaths for the home. Check availability.",
+  de: "Dekorative Kränze für Ihr Zuhause. Verfügbarkeit prüfen.",
+  uk: "Декоративні вінки для дому. Дізнавайтеся про наявність.",
+  ru: "Декоративные венки для дома. Узнавайте наличие.",
 };
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ category?: string }> }): Promise<Metadata> {
@@ -49,7 +57,7 @@ export default async function CatalogPage({ params, searchParams }: { params: Pr
   const intro = selectedCategory === "samples"
     ? sampleIntro[locale]
     : selectedCategory
-      ? { eyebrow: t.catalog.eyebrow, title: t.categories[selectedCategory], body: categoryBody[locale](t.categories[selectedCategory]) }
+      ? { eyebrow: t.catalog.eyebrow, title: t.categories[selectedCategory], body: selectedCategory === "home" ? homeBody[locale] : categoryBody[locale](t.categories[selectedCategory]) }
       : { eyebrow: t.catalog.eyebrow, title: t.catalog.title, body: t.catalog.body };
   const pricing = await getPartnerPricingContext();
   const products = await getCatalogProducts(locale, { limit: 1_000, category: selectedCategory, includePrices: true, priceTier: pricing.priceTier });
@@ -69,5 +77,9 @@ export default async function CatalogPage({ params, searchParams }: { params: Pr
       itemListElement: listedProducts.slice(0, 36).map((product, index) => ({ "@type": "ListItem", position: index + 1, name: `${product.sku} — ${product.name}`, url: `${siteUrl}/${locale}/product/${product.slug}` })),
     },
   };
-  return <section className={`catalog-page${selectedCategory === "samples" ? " samples-page" : ""}`}><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} /><header className="catalog-intro"><p className="eyebrow">{intro.eyebrow}</p><h1>{intro.title}</h1><p>{intro.body}</p></header><CatalogClient locale={locale} initialProducts={products} hasDesignerAccess={pricing.hasAccess} /></section>;
+  return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
+    <CatalogBanner category={selectedCategory} title={intro.title} body={intro.body} />
+    <section className={`catalog-page is-live${selectedCategory === "samples" ? " samples-page" : ""}`}><CatalogClient locale={locale} initialProducts={products} hasDesignerAccess={pricing.hasAccess} /></section>
+  </>;
 }

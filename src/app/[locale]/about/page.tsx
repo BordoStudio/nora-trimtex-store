@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { LivingScene } from "@/components/LivingScene";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
 import { languageAlternates, siteUrl } from "@/lib/site";
+
+const pillarTypes = ["tassel-trim", "decorative-tapes", "holdbacks"] as const;
 
 const content = {
   en: {
@@ -63,12 +65,12 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   if (!isLocale(locale)) notFound();
   const copy = content[locale];
   return <article className="about-page">
-    <header className="about-hero">
-      <div><p className="eyebrow">{copy.eyebrow}</p><h1>{copy.title}</h1><p>{copy.intro}</p></div>
-      <div className="about-hero-image"><Image src="/brand/hero-collage-beige-v2.png" alt="Nora TrimTex curtain trimmings" fill priority sizes="(max-width: 760px) 100vw, 46vw" /></div>
+    <header className="lv-about">
+      <LivingScene eager layers={[{ src: "/brand/home/drape-coral-1920.webp", motion: "drape", relief: "/brand/home/relief-drape.webp" }, { src: "/brand/home/tassel-coral.webp", motion: "tassel", relief: "/brand/home/relief-tassel-coral.webp", className: "lv-about-tassel", alt: "Nora TrimTex curtain trimmings" }]} />
+      <div><h1>{copy.title}</h1><p>{copy.intro}</p></div>
     </header>
-    <section className="about-story"><div><p className="eyebrow">NORA TRIMTEX</p><h2>{copy.storyTitle}</h2></div><p>{copy.story}</p></section>
-    <section className="about-pillars">{copy.pillars.map(([title, body], index) => <div key={title}><span>0{index + 1}</span><h2>{title}</h2><p>{body}</p></div>)}</section>
+    <section className="about-story"><div><h2>{copy.storyTitle}</h2></div><p>{copy.story}</p></section>
+    <section className="about-pillars">{copy.pillars.map(([title, body], index) => <Link key={title} href={`/${locale}/catalog?category=${pillarTypes[index]}`}><img src={`/brand/home/type-${pillarTypes[index]}.webp`} alt="" loading="lazy" width={1400} height={700} /><h2>{title}</h2><p>{body}</p></Link>)}</section>
     <section className="about-actions"><Link className="button primary" href={`/${locale}/catalog`}>{copy.catalogue}<ArrowRight /></Link><Link className="button outline" href={`/${locale}/account/register`}>{copy.account}</Link></section>
   </article>;
 }

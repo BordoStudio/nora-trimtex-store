@@ -32,6 +32,19 @@ const labels = {
   en: { choose: "Product options", colour: "Colour", dimensionsPhoto: "Dimensions diagram", sewingPhoto: "Sewing diagram", enlarge: "Open image", selected: "Selected", close: "Close", previous: "Previous image", next: "Next image" },
 } satisfies Record<Locale, Record<string, string>>;
 
+const colourCount: Record<Locale, (index: number, total: number) => string> = {
+  ru: (index, total) => `Выбран цвет ${index} из ${total}`,
+  uk: (index, total) => `Обрано колір ${index} з ${total}`,
+  de: (index, total) => `Farbe ${index} von ${total} gewählt`,
+  en: (index, total) => `Colour ${index} of ${total} selected`,
+};
+
+/* "Length: 1000 mm · Neck: 80 mm" reads better one per line, with the local unit. */
+function lines(value: string | undefined, locale: Locale) {
+  const text = locale === "ru" || locale === "uk" ? value?.replace(/(\d)\s*mm\b/g, "$1 мм") : value;
+  return text?.split(" · ").map((line, index) => <span key={index}>{line}</span>);
+}
+
 export function ProductDetailClient({ product, locale, categoryName, copy, initialVariantId, hasDesignerAccess = false }: { product: Product; locale: Locale; categoryName: string; copy: DetailCopy; initialVariantId?: string; hasDesignerAccess?: boolean }) {
   const dispatch = useDispatch();
   const t = getDictionary(locale);
@@ -101,7 +114,7 @@ export function ProductDetailClient({ product, locale, categoryName, copy, initi
     <section className="product-detail">
       <div className="product-gallery">
         <button className="product-detail-image" onClick={() => setLightboxIndex(activeImage)} aria-label={l.enlarge}>
-          <Image src={visibleImage.image} alt={`${product.name} — ${imageLabel}`} fill priority quality={95} sizes="(max-width: 900px) 100vw, 58vw" />
+          <Image key={visibleImage.image} className="lv-swap" src={visibleImage.image} alt={`${product.name} — ${imageLabel}`} fill priority quality={95} sizes="(max-width: 900px) 100vw, 58vw" />
           <ImageZoomMark label={l.enlarge} />
         </button>
         {colourGallery.length > 1 && <div className="gallery-thumbs" aria-label={l.choose}>
@@ -118,10 +131,11 @@ export function ProductDetailClient({ product, locale, categoryName, copy, initi
         {product.availability === "on_request" ? <button type="button" className="product-availability availability-chat-button is-on_request" onClick={() => openContactChat(product.sku)}><strong>{t.product.availability}:</strong><span>{t.product.availabilityOnRequest}</span></button> : <p className={`product-availability is-${product.availability}`}><strong>{t.product.availability}:</strong><span>{product.availability === "in_stock" ? t.product.inStock : product.availability === "low_stock" ? t.product.lowStock : t.product.preorder}{product.availableQuantity !== undefined ? ` · ${product.availableQuantity}` : ""}</span></p>}
         <div className="product-facts"><span><Layers3 />{formatColourways(locale, variants.length)}</span><span><ShieldCheck />{copy.quality}</span><span><Box />{copy.samples}</span></div>
         <p className="product-description">{copy.description}</p>
+        {colourGallery.length > 1 && <p className="lv-colour-now" aria-live="polite">{colourCount[locale](selectedIndex + 1, variants.length)}</p>}
         <div className="product-actions">
           <button className={`button primary product-add-button${added ? " is-added" : ""}`} onClick={add} aria-live="polite"><span className="product-add-icon"><CartAddIcon added={added} /></span><span>{added ? t.product.added : t.product.add}</span></button>
         </div>
-        <dl className="product-specifications"><div><dt>{copy.dimensions}</dt><dd>{product.dimensions}</dd></div><div><dt>{copy.composition}</dt><dd>{product.composition}</dd></div><div><dt>{copy.collection}</dt><dd>{categoryName}</dd></div><div><dt>{copy.delivery}</dt><dd>{copy.deliveryValue}</dd></div></dl>
+        <dl className="product-specifications"><div><dt>{copy.dimensions}</dt><dd>{lines(product.dimensions, locale)}</dd></div><div><dt>{copy.composition}</dt><dd>{lines(product.composition, locale)}</dd></div><div><dt>{copy.collection}</dt><dd>{categoryName}</dd></div><div><dt>{copy.delivery}</dt><dd>{copy.deliveryValue}</dd></div></dl>
       </div>
     </section>
     {detailGallery.length > 0 && <section className="product-detail-media" aria-label={l.dimensionsPhoto}>

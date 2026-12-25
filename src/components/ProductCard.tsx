@@ -4,7 +4,7 @@ import Image from "next/image";
 import { CartAddIcon } from "@/components/CartAddIcon";
 import { DesignerPriceLink } from "@/components/DesignerPriceLink";
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useDispatch } from "react-redux";
 import type { Product } from "@/data/catalog";
 import { formatColourways, getDictionary, type Locale } from "@/lib/i18n";
@@ -19,6 +19,39 @@ export function ProductCard({ product, locale, hasDesignerAccess = false }: { pr
   const dispatch = useDispatch();
   const [zoomed, setZoomed] = useState(false);
   const [added, setAdded] = useState(false);
+  const card = useRef<HTMLElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [shown, setShown] = useState(0);
+  const [colours, setColours] = useState<string[]>([]);
+  const asked = useRef(false);
+  const count = colours.length;
+  const hasColours = product.variantCount > 1;
+
+  /* Colours play through on hover; on touch screens, while the card crosses the middle of the screen. */
+  useEffect(() => {
+    const node = card.current;
+    if (!node || !hasColours || !window.matchMedia("(hover: none)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(([entry]) => setPlaying(entry.isIntersecting), { rootMargin: "-38% 0px -38% 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasColours]);
+  useEffect(() => {
+    if (!playing || !hasColours || asked.current) return;
+    const timer = window.setTimeout(() => {
+      asked.current = true;
+      fetch(`/api/colours?slug=${encodeURIComponent(product.slug)}`)
+        .then((response) => response.ok ? response.json() as Promise<{ data: string[] }> : { data: [] })
+        .then(({ data }) => setColours(data))
+        .catch(() => { asked.current = false; });
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [playing, hasColours, product.slug]);
+  useEffect(() => {
+    if (!playing || count < 2) return;
+    const first = window.setTimeout(() => setShown(1), 350);
+    const timer = window.setInterval(() => setShown((index) => (index + 1) % count), 1500);
+    return () => { window.clearTimeout(first); window.clearInterval(timer); setShown(0); };
+  }, [playing, count]);
 
   const add = (event: MouseEvent<HTMLButtonElement>) => {
     const variant = product.variants[0];
@@ -41,10 +74,12 @@ export function ProductCard({ product, locale, hasDesignerAccess = false }: { pr
     window.setTimeout(() => setAdded(false), 1_400);
   };
 
-  return <article className="product-card">
+  return <article className="product-card" ref={card} onPointerEnter={(event) => { if (event.pointerType === "mouse") setPlaying(true); }} onPointerLeave={(event) => { if (event.pointerType === "mouse") setPlaying(false); }}>
     <Link className="product-card-link" href={`/${locale}/product/${product.slug}`} aria-label={`${product.sku} — ${product.name}`}>
       <div className="product-image-wrap">
         <Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, 25vw" quality={90} />
+        {playing && colours.slice(1).map((image, index) => <Image key={image} className={`lv-colour${shown === index + 1 ? " is-shown" : ""}`} src={image} alt="" fill sizes="(max-width: 700px) 50vw, 25vw" quality={90} loading="eager" />)}
+        {count > 1 && <span className={`lv-dashes${playing ? " is-shown" : ""}`} aria-hidden="true">{colours.map((image, index) => <i key={image} className={shown === index ? "is-on" : ""} />)}</span>}
         {product.isNew && <span className="new-badge">{t.product.new}</span>}
       </div>
       <div className="product-meta">

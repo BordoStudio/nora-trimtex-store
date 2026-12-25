@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { LivingScene } from "@/components/LivingScene";
 import { RegistrationPageClient } from "@/components/RegistrationPageClient";
 import { isLocale } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
@@ -26,5 +27,5 @@ export default async function RegisterPage({ params, searchParams }: { params: P
   if (!isLocale(locale)) notFound();
   const { email = "", type } = await searchParams;
   const initialEmail = email.trim().slice(0, 200);
-  return <div className="account-register-page"><RegistrationPageClient locale={locale} initialEmail={initialEmail} initialType={type === "partner" ? "partner" : "retail"} /></div>;
+  return <div className="account-register-page lv-room"><LivingScene className="lv-behind" eager layers={[{ src: "/brand/home/hem-back.webp", motion: "still" }, { src: "/brand/home/hem-cloth.webp", motion: "hem", relief: "/brand/home/relief-hem.webp" }]} /><RegistrationPageClient locale={locale} initialEmail={initialEmail} initialType={type === "partner" ? "partner" : "retail"} /></div>;
 }

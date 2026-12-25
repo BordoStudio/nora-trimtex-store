@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Product } from "@/data/catalog";
 import { categoryIds, type CategoryId } from "@/data/categories";
 import { getDictionary, type Locale } from "@/lib/i18n";
@@ -36,6 +36,13 @@ export function CatalogClient({ locale, initialProducts, hasDesignerAccess = fal
   const category = urlCategory;
   const sort = urlSort;
   const [visibleCount, setVisibleCount] = useState(36);
+  const types = useRef<HTMLDivElement>(null);
+  /* Arriving from the home page, the chosen category may sit beyond the edge of the strip. */
+  useEffect(() => {
+    const strip = types.current;
+    const chosen = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (strip && chosen) strip.scrollTo({ left: chosen.offsetLeft - (strip.clientWidth - chosen.offsetWidth) / 2, behavior: "smooth" });
+  }, [category]);
   useEffect(() => {
     const value = query.trim();
     const controller = new AbortController();
@@ -71,8 +78,7 @@ export function CatalogClient({ locale, initialProducts, hasDesignerAccess = fal
       <label className="search-field"><Search size={18} /><input value={query} aria-label={t.catalog.search} onChange={(e) => { setQuery(e.target.value); setVisibleCount(36); }} placeholder={isSamples ? sampleCopy[locale].search : t.catalog.search} /></label>
       <label className="sort-field"><SlidersHorizontal size={17} /><span>{t.catalog.sort}</span><select value={sort} onChange={(e) => updateLocation("sort", e.target.value)}><option value="catalog">{t.catalog.catalogOrder}</option><option value="sku">{t.catalog.sku}</option></select></label>
     </div>
-    <label className="mobile-category-select"><span>{{ru:"Категория",uk:"Категорія",de:"Kategorie",en:"Category"}[locale]}</span><select value={category} onChange={(event) => updateLocation("category", event.target.value)}><option value="all">{t.catalog.all}</option>{categoryIds.map(id => <option key={id} value={id}>{t.categories[id]}</option>)}</select></label>
-    <div className="category-filter"><button aria-pressed={category === "all"} className={category === "all" ? "active" : ""} onClick={() => updateLocation("category", "all")}>{t.catalog.all}</button>{categoryIds.map((id) => <button key={id} aria-pressed={category === id} className={category === id ? "active" : ""} onClick={() => updateLocation("category", id)}>{t.categories[id]}</button>)}</div>
+    <div className="lv-types" ref={types} role="group" aria-label={t.nav.catalog}>{(["all", ...categoryIds] as const).map((id) => <button key={id} type="button" aria-pressed={category === id} onClick={() => updateLocation("category", id)}><img src={`/brand/home/thumb-${id}.webp`} alt="" width={240} height={240} loading="lazy" /><span>{id === "all" ? t.catalog.all : t.categories[id]}</span></button>)}</div>
     {isSamples && <div className="sample-catalog-tabs" aria-label={t.categories.samples}>
       <button className={sampleType === "all" ? "active" : ""} onClick={() => setSampleType("all")}>{sampleCopy[locale].all}</button>
       <button className={sampleType === "books" ? "active" : ""} onClick={() => setSampleType("books")}>{sampleCopy[locale].books}</button>

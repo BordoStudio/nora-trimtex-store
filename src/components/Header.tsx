@@ -116,8 +116,8 @@ export function Header({ locale }: { locale: Locale }) {
     {catalogOpen && <div className="header-layer" onClick={closePanel}>
       <section role="dialog" aria-modal="true" aria-label={t.nav.catalog} className="mega-menu" onClick={(event) => event.stopPropagation()}>
         <button type="button" className="mega-close" onClick={closePanel} aria-label={a11y.close}><X size={18} /></button><div className="mega-intro"><h2>{t.nav.catalog}</h2><p>{t.catalog.body}</p><Link onClick={closePanel} href={`/${locale}/catalog`}>{t.home.viewAll}<ArrowRight size={16} /></Link></div>
-        <div className="mega-links"><small>{locale === "ru" ? "КИСТИ И БАХРОМА" : locale === "uk" ? "КИТИЦІ ТА БАХРОМА" : locale === "de" ? "QUASTEN UND FRANSEN" : "TASSELS AND FRINGES"}</small>{categoryIds.slice(0, 5).map((id) => <Link onClick={closePanel} key={id} href={`/${locale}/catalog?category=${id}`}>{t.categories[id]}</Link>)}</div>
-        <div className="mega-links"><small>{locale === "ru" ? "ШНУРЫ, КРЮЧКИ И ДЕКОР" : locale === "uk" ? "ШНУРИ, ГАЧКИ Й ДЕКОР" : locale === "de" ? "KORDELN, HAKEN UND DEKOR" : "CORDS, HOOKS AND DECOR"}</small>{categoryIds.slice(5).map((id) => <Link onClick={closePanel} key={id} href={`/${locale}/catalog?category=${id}`}>{t.categories[id]}</Link>)}</div>
+        <div className="mega-links"><small>{locale === "ru" ? "КИСТИ И БАХРОМА" : locale === "uk" ? "КИТИЦІ ТА БАХРОМА" : locale === "de" ? "QUASTEN UND FRANSEN" : "TASSELS AND FRINGES"}</small>{categoryIds.slice(0, 5).map((id) => <Link onClick={closePanel} key={id} href={`/${locale}/catalog?category=${id}`}><img src={`/brand/home/thumb-${id}.webp`} alt="" width={240} height={240} loading="lazy" />{t.categories[id]}</Link>)}</div>
+        <div className="mega-links"><small>{locale === "ru" ? "ШНУРЫ, КРЮЧКИ И ДЕКОР" : locale === "uk" ? "ШНУРИ, ГАЧКИ Й ДЕКОР" : locale === "de" ? "KORDELN, HAKEN UND DEKOR" : "CORDS, HOOKS AND DECOR"}</small>{categoryIds.slice(5).map((id) => <Link onClick={closePanel} key={id} href={`/${locale}/catalog?category=${id}`}><img src={`/brand/home/thumb-${id}.webp`} alt="" width={240} height={240} loading="lazy" />{t.categories[id]}</Link>)}</div>
       </section>
     </div>}
 
@@ -134,8 +134,8 @@ export function Header({ locale }: { locale: Locale }) {
       <Link onClick={closeMobile} href={`/${locale}`}>{t.nav.home}<ArrowRight /></Link>
       <button type="button" className={mobileCatalogOpen ? "mobile-catalog-trigger active" : "mobile-catalog-trigger"} onClick={(event) => { event.stopPropagation(); setMobileCatalogOpen((open) => !open); }} aria-expanded={mobileCatalogOpen}>{t.nav.catalog}<ChevronDown /></button>
       {mobileCatalogOpen && <div className="mobile-category-list">
-        <Link onClick={closeMobile} href={`/${locale}/catalog`}>{t.catalog.all}<ArrowRight size={15} /></Link>
-        {categoryIds.map((id) => <Link onClick={closeMobile} key={id} href={`/${locale}/catalog?category=${id}`}>{t.categories[id]}<ArrowRight size={15} /></Link>)}
+        <Link onClick={closeMobile} href={`/${locale}/catalog`}><span><img src="/brand/home/thumb-all.webp" alt="" width={240} height={240} loading="lazy" />{t.catalog.all}</span><ArrowRight size={15} /></Link>
+        {categoryIds.map((id) => <Link onClick={closeMobile} key={id} href={`/${locale}/catalog?category=${id}`}><span><img src={`/brand/home/thumb-${id}.webp`} alt="" width={240} height={240} loading="lazy" />{t.categories[id]}</span><ArrowRight size={15} /></Link>)}
       </div>}
       <Link onClick={closeMobile} href={`/${locale}/about`}>{t.nav.story}<ArrowRight /></Link>
       <Link onClick={closeMobile} href={`/${locale}/designers`}>{designerCopy[locale].label}<ArrowRight /></Link>
