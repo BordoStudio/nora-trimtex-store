@@ -18,7 +18,8 @@ const sets: Record<string, { cover: string; box: string }> = {
   "sample-20257": { cover: "20257/07.jpg", box: "20257/02.jpg" },
 };
 
-const assets = process.env.NEXT_PUBLIC_ASSETS_URL?.replace(/\/$/, "") || "";
+// Same default as next.config.ts: Cloudflare builds without this variable, and the covers are chosen in the browser.
+const assets = (process.env.NEXT_PUBLIC_ASSETS_URL || "https://assets.noratrim.com").replace(/\/$/, "");
 
 export function sampleCover(product: { id: string; image: string }) {
   const set = sets[product.id];
