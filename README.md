@@ -97,7 +97,7 @@ The production topology keeps every component independent from the legacy site:
 
 - Cloudflare Workers + OpenNext: multilingual Next.js storefront and administration UI
 - Cloudflare R2: original product and brand images, served through a read-only Worker gateway
-- Render: Dockerized Fastify API in Frankfurt
+- API: Dockerized Fastify service (`server/Dockerfile`), its address is set on the Worker
 - Neon: managed PostgreSQL with a pooled connection string
 
 Build and validate the storefront locally:
@@ -120,7 +120,7 @@ Pushes to `main` are deployed by Cloudflare Workers Builds, connected once in th
 | Root directory | `/` |
 | Builds for other branches | off |
 
-No build variables are needed: public addresses come from `wrangler.jsonc` and the code defaults. Secrets stay in the Worker. To roll back, open the Worker's Deployments tab and restore the previous version, or revert the commit.
+No build variables are needed: public addresses come from `wrangler.jsonc` and the code defaults. The API address and secrets stay in the Worker. To roll back, open the Worker's Deployments tab and restore the previous version, or revert the commit.
 
 `public/.assetsignore` prevents the local 1.9 GB product library from being included in the Worker deployment. Product, colour, dimension and technical images resolve through `NEXT_PUBLIC_ASSETS_URL`; local paths remain available only as a development fallback.
 
@@ -132,7 +132,7 @@ R2_UPLOAD_TOKEN=temporary-token \
 node scripts/upload-r2-assets.mjs
 ```
 
-Render uses the root `render.yaml` and deploys only `nora-trimtex-api`. Set `DATABASE_URL`, `CORS_ORIGINS`, `ASSETS_PUBLIC_URL`, `STOREFRONT_URL`, email variables and administrator bootstrap credentials in the Render dashboard. The first deployment imports the complete migrated catalogue into PostgreSQL; every API start applies versioned migrations before accepting traffic.
+The API address is a variable of the `nora-trimtex` Worker, `CATALOG_API_URL`, set in the Cloudflare dashboard. `keep_vars` in `wrangler.jsonc` makes deploys leave it alone. Without it the storefront shows the bundled catalogue, and sign-in and orders do not work.
 
 Before connecting the final Cloudflare domain, rebuild with final `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_ASSETS_URL` values so canonical URLs, hreflang, sitemap, structured data and image hosts are correct.
 
