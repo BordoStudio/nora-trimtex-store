@@ -290,3 +290,4 @@ body:has(.mobile-menu) .contact-chat { visibility:hidden; }
 @media(max-width:1000px) { .nh-colours { padding-top:60px; } }
 @media(max-width:374px) { .buy-bar { gap:8px; padding-left:14px; }.buy-bar .button { padding:0 13px; font-size:11px; letter-spacing:0; }.buy-bar strong { font-size:16px; } }
 @media(min-width:1001px) { .lv-stage .gallery-thumbs { max-height:212px; } }
+@media(max-width:374px) { .sample-catalog-card .sample-catalog-type { padding:5px 9px; border-radius:12px; line-height:1.15; white-space:normal; } }
