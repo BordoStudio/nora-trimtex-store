@@ -54,7 +54,7 @@ export function SampleCatalogCard({ product, locale, hasDesignerAccess = false }
   return <article className={`sample-catalog-card ${isBook ? "is-book" : "is-card-set"}`}>
     <div className="sample-catalog-visual-wrap">
       <Link className="sample-catalog-visual" href={`/${locale}/product/${product.slug}`} aria-label={`${product.sku} — ${product.name}`}>
-        <Image src={cover} alt={product.name} fill sizes="(max-width: 700px) 50vw, 25vw" quality={92} />
+        <Image src={cover} alt={product.name} fill sizes="(max-width: 700px) 50vw, 25vw" quality={90} />
         <span className="sample-catalog-type">{isBook ? <BookOpen /> : <Layers3 />}{label}</span>
       </Link>
       <ImageZoomButton className="is-card" label={zoomLabels[locale].zoomIn} onClick={() => setZoomed(true)} />
