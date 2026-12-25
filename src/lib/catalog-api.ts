@@ -168,10 +168,11 @@ async function loadCatalogProductBySlug(locale: Locale, slug: string, includePri
       return product ? accountPrice(product) : undefined;
     }
     if (!response.ok) throw new Error(`Catalog API responded with ${response.status}`);
-    const payload = await response.json() as { data: Product };
+    const { data } = await response.json() as { data: Product };
+    const received = withoutNotices({ ...data, variants: data.variants || [] });
     const localProduct = getSeedProductBySlug(locale, slug);
-    const specifications = getFallbackSpecifications(payload.data.categoryId, locale);
-    const normalizedProduct = { ...withoutNotices(payload.data), dimensionImage: localProduct?.dimensionImage, technicalImages: localProduct?.technicalImages, dimensions: payload.data.dimensions || localProduct?.dimensions || specifications.dimensions, composition: payload.data.composition || localProduct?.composition || specifications.composition, variants: payload.data.variants?.length ? payload.data.variants : [{ id: `${payload.data.id}-default`, image: payload.data.image }] };
+    const specifications = getFallbackSpecifications(received.categoryId, locale);
+    const normalizedProduct = { ...received, dimensionImage: localProduct?.dimensionImage, technicalImages: localProduct?.technicalImages, dimensions: received.dimensions || localProduct?.dimensions || specifications.dimensions, composition: received.composition || localProduct?.composition || specifications.composition, variants: received.variants?.length ? received.variants : [{ id: `${received.id}-default`, image: received.image }] };
     const pricingSource = resolvePricingSource(normalizedProduct, localProduct);
     return accountPrice({
       ...normalizedProduct,
