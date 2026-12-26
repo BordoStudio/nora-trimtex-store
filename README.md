@@ -5,22 +5,21 @@ Independent four-language catalogue and sample-request platform for decorative f
 ## Stack
 
 - Next.js 16, React 19, TypeScript and Redux Toolkit
-- Fastify API with schema validation, CORS and rate limiting
-- PostgreSQL with versioned, automatic migrations
-- Cloudflare R2 for product media
-- Docker Compose and Caddy for automatic HTTPS
+- Shop API (`server/src`) inside the same Cloudflare Worker, without external dependencies
+- Cloudflare D1 for products, accounts, carts and orders
+- Cloudflare R2 for product media, Cloudflare Email Sending for letters
 - English, German, Ukrainian and Russian
 
 ## Project layout
 
 ```text
 src/                   storefront
-server/                API, PostgreSQL migrations and import jobs
+server/                shop API, D1 schema and tests
 public/                 locally owned preview assets
 data/catalog.seed.json curated starter catalogue
 data/migration/         ignored one-time migration workspace
 scripts/                offline import and normalization jobs
-deploy/                 production Docker and HTTPS configuration
+deploy/                 R2 gateway
 ```
 
 ## Local development
@@ -31,47 +30,18 @@ The storefront can run without an API and uses the complete local catalogue for 
 ./build-and-tunnel-mac.sh
 ```
 
-For the full stack, start PostgreSQL and then the API:
+The full stack, with the API and a local empty D1, runs as the Worker itself:
 
 ```bash
-docker compose -f compose.local.yml up -d
-cp server/.env.example server/.env
-pnpm --dir server migrate
-pnpm --dir server seed
-pnpm dev:api
-pnpm dev
+npx wrangler d1 migrations apply nora-trimtex --local
+pnpm preview:cloudflare
 ```
 
-Use this local connection in `server/.env`:
+## Database
 
-```text
-DATABASE_URL=postgresql://trimmora:trimmora-local@localhost:5432/trimmora
-```
+D1 `nora-trimtex`, schema in `server/migrations`. Pages reach the API with `fetch` at `CATALOG_API_URL`, an address that exists only inside the Worker: `image-worker.mjs` answers it in place. `server/src/database.ts` reads and writes D1 records as documents. A new migration is a new file there and `npx wrangler d1 migrations apply nora-trimtex --remote`. D1 can be rolled back in time: `npx wrangler d1 time-travel info nora-trimtex`.
 
-Storefront: `http://localhost:4000`  
-API: `http://localhost:4001`  
-Readiness: `http://localhost:4001/ready`
-
-## PostgreSQL
-
-The first API start automatically applies the versioned schema. The database contains:
-
-- `products` — localized content, variants, R2 media keys and catalogue flags
-- `categories` — localized taxonomy
-- `sample_requests` — customer sample requests
-- `orders` — B2B orders with server-verified product prices
-- `users` — retail, partner and administrator accounts with explicit status
-- `auth_tokens` and `auth_sessions` — one-time email confirmation and revocable sessions
-- `carts` — the current cart and limited technical session metadata for each signed-in customer
-- `schema_migrations` — applied database versions
-
-Manual commands:
-
-```bash
-pnpm --dir server migrate
-pnpm --dir server seed
-pnpm --dir server import:migration
-```
+The data was copied from MongoDB on 9 November 2026. Records made there later can still be brought over with `server/scripts/move-from-mongodb.mjs`; it REPLACES people, carts, orders and visits, so new ones made in D1 must be merged first.
 
 ## One-time catalogue and image migration
 
@@ -82,12 +52,7 @@ CHINA_ACCOUNT=... CHINA_PASSWORD=... DOWNLOAD_IMAGES=1 pnpm migration:legacy
 pnpm prepare:migration
 ```
 
-`prepare:migration` produces the complete independent catalogue and local asset set. To publish it, upload every primary and variant image to R2, then seed PostgreSQL from `data/catalog.full.json`:
-
-```bash
-pnpm upload:assets
-pnpm --dir server seed
-```
+`prepare:migration` produces the complete independent catalogue and local asset set. To publish it, upload every primary and variant image to R2.
 
 R2 credentials are required only for the upload job and must never be exposed to the browser.
 
@@ -97,8 +62,7 @@ The production topology keeps every component independent from the legacy site:
 
 - Cloudflare Workers + OpenNext: multilingual Next.js storefront and administration UI
 - Cloudflare R2: original product and brand images, served through a read-only Worker gateway
-- API: Dockerized Fastify service (`server/Dockerfile`), its address is set on the Worker
-- Neon: managed PostgreSQL with a pooled connection string
+- The shop API and its D1 database: part of the same Worker, deployed by the same push to `main`
 
 Build and validate the storefront locally:
 
@@ -132,9 +96,9 @@ R2_UPLOAD_TOKEN=temporary-token \
 node scripts/upload-r2-assets.mjs
 ```
 
-`INTERNAL_API_KEY` must be the same on the Worker and on the API. The Worker passes the visitor's address to the API, so the request limits count each visitor.
+`INTERNAL_API_KEY` is a secret of the Worker: only calls that carry it get prices. Request limits count each visitor; sign-in, registration and orders are counted in D1.
 
-The API address is a variable of the `nora-trimtex` Worker, `CATALOG_API_URL`, set in the Cloudflare dashboard. `keep_vars` in `wrangler.jsonc` makes deploys leave it alone. Without it the storefront shows the bundled catalogue, and sign-in and orders do not work.
+`keep_vars` keeps variables set in the dashboard or by `--var` on a preview: a variable that matters must be written in `wrangler.jsonc`.
 
 Before connecting the final Cloudflare domain, rebuild with final `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_ASSETS_URL` values so canonical URLs, hreflang, sitemap, structured data and image hosts are correct.
 
@@ -159,4 +123,4 @@ Set `NEXT_PUBLIC_SITE_URL` to the final domain before the production build so ca
 
 ### Product photo sizes
 
-Pages ask for `/img/<200|640|1280>/products/…`. `image-worker.mjs` answers with the WebP copy from R2 (`sized/<width>/…`) or, if there is none, with the original. After a large import make the missing copies: `CATALOG_API_URL=<the Worker's value> python scripts/make-image-sizes.py ~/claude-worktrees/nora-images`. Keep `made.txt` and `sent.txt` in that folder: with them the script handles only new photos (about 10 minutes), without them all of them (about two hours). Cloudflare Images is not connected: it charges above 5000 variants a month.
+Pages ask for `/img/<200|640|1280>/products/…`. `image-worker.mjs` answers with the WebP copy from R2 (`sized/<width>/…`) or, if there is none, with the original. After a large import make the missing copies: `python scripts/make-image-sizes.py ~/claude-worktrees/nora-images`. Keep `made.txt` and `sent.txt` in that folder: with them the script handles only new photos (about 10 minutes), without them all of them (about two hours). Cloudflare Images is not connected: it charges above 5000 variants a month.
