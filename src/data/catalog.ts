@@ -38,7 +38,7 @@ export type Product = {
   technicalImages?: Array<{ kind: "dimensions" | "sewing"; image: string }>;
 };
 
-export type ProductVariant = { id: string; image: string };
+export type ProductVariant = { id: string; image: string; /** "grey brown": colour ids, main one first. */ colours?: string };
 
 type SeedProduct = {
   id: string;

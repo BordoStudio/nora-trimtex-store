@@ -10,6 +10,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { SampleCatalogDetail } from "@/components/SampleCatalogDetail";
 import { getCatalogProductBySlug, getCatalogProducts } from "@/lib/catalog-api";
 import { getDictionary, isLocale } from "@/lib/i18n";
+import { facetLabel } from "@/lib/catalog-filters";
 import { jsonLd, languageAlternates, siteUrl } from "@/lib/site";
 import { getPartnerPricingContext } from "@/lib/partner-pricing";
 import samplePageSeed from "../../../../../data/catalog.sample-pages.json";
@@ -63,10 +64,10 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   if (!product) notFound();
   const t = getDictionary(locale);
   const copy = {
-    ru: { quality: "Премиальное качество", samples: "Образцы доступны", description: "Фурнитура для оформления штор и интерьерного текстиля. Посмотрите доступные варианты, изучите фактуру и добавьте изделие или образец в корзину. Размер, состав и наличие подтверждаются для выбранного варианта.", dimensions: "РАЗМЕРЫ", composition: "СОСТАВ", collection: "КАТЕГОРИЯ", delivery: "ПОСТАВКА", deliveryValue: "Срок подтверждается при заказе", more: "Похожая фурнитура" },
-    uk: { quality: "Преміальна якість", samples: "Зразки доступні", description: "Фурнітура для оформлення штор та інтер’єрного текстилю. Перегляньте доступні варіанти, роздивіться фактуру й додайте виріб або зразок до кошика. Розмір, склад і наявність підтверджуються для обраного варіанта.", dimensions: "РОЗМІРИ", composition: "СКЛАД", collection: "КАТЕГОРІЯ", delivery: "ПОСТАЧАННЯ", deliveryValue: "Термін підтверджується під час замовлення", more: "Схожа фурнітура" },
-    de: { quality: "Premiumqualität", samples: "Muster verfügbar", description: "Zubehör für Vorhänge und textile Raumgestaltung. Sehen Sie sich die verfügbaren Varianten und die Textur an und legen Sie das Produkt oder ein Muster in den Warenkorb. Maße, Material und Verfügbarkeit werden für die gewählte Variante bestätigt.", dimensions: "ABMESSUNGEN", composition: "MATERIAL", collection: "KATEGORIE", delivery: "LIEFERUNG", deliveryValue: "Termin wird bei Bestellung bestätigt", more: "Ähnliches Vorhangzubehör" },
-    en: { quality: "Premium quality", samples: "Samples available", description: "Trimmings for curtains and interior textiles. View the available options, examine the texture and add the product or a sample to your basket. Dimensions, composition and availability are confirmed for the selected option.", dimensions: "DIMENSIONS", composition: "COMPOSITION", collection: "CATEGORY", delivery: "DELIVERY", deliveryValue: "Lead time confirmed with order", more: "Similar curtain trimmings" },
+    ru: { dimensions: "Размеры", composition: "Состав", collection: "Категория", delivery: "Поставка", deliveryValue: "Срок подтверждается при заказе", more: "Похожая фурнитура" },
+    uk: { dimensions: "Розміри", composition: "Склад", collection: "Категорія", delivery: "Постачання", deliveryValue: "Термін підтверджується під час замовлення", more: "Схожа фурнітура" },
+    de: { dimensions: "Abmessungen", composition: "Material", collection: "Kategorie", delivery: "Lieferung", deliveryValue: "Termin wird bei Bestellung bestätigt", more: "Ähnliches Vorhangzubehör" },
+    en: { dimensions: "Dimensions", composition: "Composition", collection: "Category", delivery: "Delivery", deliveryValue: "Lead time confirmed with order", more: "Similar curtain trimmings" },
   }[locale];
   const requestedVariant = (await searchParams).variant;
   const initialVariantId = product.variants.some((variant) => variant.id === requestedVariant) ? requestedVariant : product.variants[0]?.id;
@@ -88,7 +89,6 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         additionalProperty: [
           ...(product.dimensions ? [{ "@type": "PropertyValue", name: copy.dimensions, value: product.dimensions }] : []),
           ...(product.composition ? [{ "@type": "PropertyValue", name: copy.composition, value: product.composition }] : []),
-          { "@type": "PropertyValue", name: copy.quality, value: copy.quality },
         ],
         image: product.variants.map((variant) => new URL(variant.image, siteUrl).href),
         url: productUrl,
@@ -98,7 +98,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           "@id": `${productUrl}?variant=${variant.id}#variant`,
           name: `${product.name} — ${locale === "de" ? "Farbe" : locale === "uk" ? "Колір" : locale === "ru" ? "Цвет" : "Colour"} ${index + 1}`,
           sku: `${product.sku}-${variant.id}`,
-          color: `${index + 1}`,
+          color: variant.colours?.split(" ").map((id) => facetLabel(locale, "colours", id)).join(", ") || `${index + 1}`,
           image: new URL(variant.image, siteUrl).href,
           url: `${productUrl}?variant=${variant.id}`,
           ...(product.priceUsd === undefined ? {} : { offers: { "@type": "Offer", price: product.priceUsd, priceCurrency: "USD", url: `${productUrl}?variant=${variant.id}`, itemCondition: "https://schema.org/NewCondition" } }),

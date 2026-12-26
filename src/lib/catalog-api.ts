@@ -144,8 +144,9 @@ export async function getCatalogProducts(
 }
 
 async function loadCatalogProductBySlug(locale: Locale, slug: string, includePrices = false, priceTier: PriceTier = "retail"): Promise<Product | undefined> {
-  const accountPrice = (product: Product): Product => {
-    const safeProduct = withoutPricingInternals(product);
+  const accountPrice = (product: Product, edited: Array<{ id: string; colours: string }> = []): Product => {
+    const known: Record<string, string> = { ...getSeedColours(product.id), ...Object.fromEntries(edited.map((variant) => [variant.id, variant.colours])) };
+    const safeProduct = { ...withoutPricingInternals(product), variants: product.variants.map((variant) => known[variant.id] ? { ...variant, colours: known[variant.id] } : variant) };
     if (!includePrices) return { ...safeProduct, priceUsd: undefined, tradePriceHidden: true };
     const partnerPrice = designerPrice(product);
     const basePrice = priceTier === "partner" ? partnerPrice : partnerPrice === undefined ? undefined : partnerPrice * 2;
@@ -168,7 +169,7 @@ async function loadCatalogProductBySlug(locale: Locale, slug: string, includePri
       return product ? accountPrice(product) : undefined;
     }
     if (!response.ok) throw new Error(`Catalog API responded with ${response.status}`);
-    const { data } = await response.json() as { data: Product };
+    const { data: { variantColours, ...data } } = await response.json() as { data: Product & { variantColours?: Array<{ id: string; colours: string }> } };
     const received = withoutNotices({ ...data, variants: data.variants || [] });
     const localProduct = getSeedProductBySlug(locale, slug);
     const specifications = getFallbackSpecifications(received.categoryId, locale);
@@ -179,7 +180,7 @@ async function loadCatalogProductBySlug(locale: Locale, slug: string, includePri
       priceUsd: pricingSource.priceUsd,
       partnerPriceUsd: pricingSource.partnerPriceUsd,
       retailPriceUsd: pricingSource.retailPriceUsd,
-    });
+    }, variantColours);
   } catch (error) {
     if (process.env.CATALOG_FALLBACK === "false") throw error;
     const product = getSeedProductBySlug(locale, slug);
