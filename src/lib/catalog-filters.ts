@@ -75,15 +75,6 @@ const facetValues = (product: Product, key: FacetKey): string[] => {
   return Object.keys(product.colours || {});
 };
 
-const showcaseOrder: CategoryId[] = ["tassels-large", "tassel-trim", "holdbacks", "decorative-tapes", "tassels-small", "fringe"];
-/** The untouched catalogue opens with two priced articles of each main kind, the ones with most colours; the original order follows. */
-function withShowcase(products: Product[]): Product[] {
-  const best = showcaseOrder.map((id) => products.filter((product) => product.categoryId === id && product.priceUsd !== undefined).sort((a, b) => b.variantCount - a.variantCount).slice(0, 2));
-  const lead = [0, 1].flatMap((round) => best.flatMap((list) => list[round] ?? []));
-  const shown = new Set(lead);
-  return [...lead, ...products.filter((product) => !shown.has(product))];
-}
-
 export type FilterResult = { products: Product[]; counts: Record<FacetKey, Record<string, number>> };
 
 export function filterProducts(products: Product[], selection: Selection): FilterResult {
@@ -110,7 +101,7 @@ export function filterProducts(products: Product[], selection: Selection): Filte
     if (a.priceUsd === undefined || b.priceUsd === undefined) return Number(a.priceUsd === undefined) - Number(b.priceUsd === undefined);
     return sort === "price-asc" ? a.priceUsd - b.priceUsd : b.priceUsd - a.priceUsd;
   });
-  return { products: sort === "catalog" && !words.length && !from && !to && keys.every((key) => !selection[key].length) ? withShowcase(found) : found, counts };
+  return { products: found, counts };
 }
 
 /**

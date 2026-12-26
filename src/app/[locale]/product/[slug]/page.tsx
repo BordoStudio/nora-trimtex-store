@@ -129,13 +129,13 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const position = siblings.findIndex((item) => item.id === product.id);
   const related = [...siblings.slice(position + 1), ...siblings.slice(0, Math.max(0, position))].slice(0, 8);
 
-  return <><div className="product-page lv-stage"><LivingScene eager layers={[{ src: "/brand/home/drape-coral-1920.webp", srcSet: "/brand/home/drape-coral-960.webp 960w, /brand/home/drape-coral-1920.webp 1920w", sizes: "(max-width: 700px) 180vw, 100vw", motion: "drape", relief: "/brand/home/relief-drape.webp" }]} />
+  return <><div className="product-page lv-stage"><LivingScene eager layers={[{ src: "/brand/home/drape-coral-1920.webp?v=2", srcSet: "/brand/home/drape-coral-960.webp?v=2 960w, /brand/home/drape-coral-1920.webp?v=2 1920w", sizes: "(max-width: 700px) 180vw, 100vw", motion: "drape", relief: "/brand/home/relief-drape.webp?v=2" }]} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
     <Link className="product-back" href={`/${locale}/catalog?category=${product.categoryId}`}><ArrowLeft />{t.categories[product.categoryId]}</Link>
     {samplePages.length > 0
       ? <SampleCatalogDetail product={product} locale={locale} pages={samplePages} hasDesignerAccess={pricing.hasAccess} />
       : <ProductDetailClient product={product} locale={locale} categoryName={t.categories[product.categoryId]} copy={copy} initialVariantId={initialVariantId} hasDesignerAccess={pricing.hasAccess} />}
   </div>
-    {product.categoryId !== "samples" && related.length > 0 && <section className="lv-related"><LivingScene layers={[{ src: "/brand/home/drape-ochre-1920.webp", motion: "drape", relief: "/brand/home/relief-drape.webp" }]} /><h2>{copy.more}</h2><div className="lv-rail">{related.map((item) => <ProductCard key={item.id} product={item} locale={locale} />)}</div></section>}
+    {product.categoryId !== "samples" && related.length > 0 && <section className="lv-related"><LivingScene layers={[{ src: "/brand/home/drape-ochre-1920.webp?v=2", motion: "drape", relief: "/brand/home/relief-drape.webp?v=2" }]} /><h2>{copy.more}</h2><div className="lv-rail">{related.map((item) => <ProductCard key={item.id} product={item} locale={locale} />)}</div></section>}
   </>;
 }

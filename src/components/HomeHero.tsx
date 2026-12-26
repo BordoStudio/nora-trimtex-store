@@ -5,23 +5,23 @@ import { useEffect, useState } from "react";
 import { LivingScene } from "@/components/LivingScene";
 import type { Locale } from "@/lib/i18n";
 
-/* Real article MB996A in five of its catalogue colours, each on a curtain that suits it. */
+/* Real article MB952TY, chosen by the owner, in five of its catalogue colours; `variant` opens that colour. */
 const colours = [
-  { id: "ochre", dot: "#c98a2b", ground: "#0d3238", name: { ru: "Охра", uk: "Вохра", de: "Ocker", en: "Ochre" } },
-  { id: "coral", dot: "#c4584a", ground: "#3a1020", name: { ru: "Коралл", uk: "Корал", de: "Koralle", en: "Coral" } },
-  { id: "rose", dot: "#d3a08c", ground: "#1c3324", name: { ru: "Пудра", uk: "Пудра", de: "Puder", en: "Powder pink" } },
-  { id: "smoke", dot: "#57747b", ground: "#3d2614", name: { ru: "Дымчато-синий", uk: "Димчасто-синій", de: "Rauchblau", en: "Smoke blue" } },
-  { id: "lilac", dot: "#85788d", ground: "#2b1a35", name: { ru: "Лиловый", uk: "Ліловий", de: "Flieder", en: "Lilac" } },
+  { id: "ochre", variant: "19450", dot: "#c9a04e", ground: "#0d3238", name: { ru: "Золото", uk: "Золото", de: "Gold", en: "Gold" } },
+  { id: "coral", variant: "19455", dot: "#b8705a", ground: "#3a1020", name: { ru: "Терракота", uk: "Теракота", de: "Terrakotta", en: "Terracotta" } },
+  { id: "rose", variant: "19456", dot: "#e2c8b4", ground: "#1c3324", name: { ru: "Пудра", uk: "Пудра", de: "Puder", en: "Powder" } },
+  { id: "smoke", variant: "19454", dot: "#7d9494", ground: "#3d2614", name: { ru: "Дымчато-голубой", uk: "Димчасто-блакитний", de: "Rauchblau", en: "Smoke blue" } },
+  { id: "lilac", variant: "19453", dot: "#9c9594", ground: "#2b1a35", name: { ru: "Серый с бирюзой", uk: "Сірий з бірюзою", de: "Grau mit Türkis", en: "Grey with turquoise" } },
 ] as const;
 
 const drapeSizes = "(max-width: 700px) 180vw, 100vw";
-const drapeSet = (id: string) => `/brand/home/drape-${id}-960.webp 960w, /brand/home/drape-${id}-1920.webp 1920w`;
+const drapeSet = (id: string) => `/brand/home/drape-${id}-960.webp?v=2 960w, /brand/home/drape-${id}-1920.webp?v=2 1920w`;
 
 const labels = {
-  ru: { pick: "Выберите цвет кисти", article: "Кисть MB996A в каталоге", alt: "Парная кисть для штор MB996A" },
-  uk: { pick: "Оберіть колір китиці", article: "Китиця MB996A в каталозі", alt: "Парна китиця для штор MB996A" },
-  de: { pick: "Quastenfarbe wählen", article: "Quaste MB996A im Katalog", alt: "Doppelquaste für Vorhänge MB996A" },
-  en: { pick: "Choose the tassel colour", article: "Tassel MB996A in the catalogue", alt: "Double curtain tassel MB996A" },
+  ru: { pick: "Выберите цвет кисти", article: "Кисть MB952TY в каталоге", alt: "Кисть для штор MB952TY" },
+  uk: { pick: "Оберіть колір китиці", article: "Китиця MB952TY в каталозі", alt: "Китиця для штор MB952TY" },
+  de: { pick: "Quastenfarbe wählen", article: "Quaste MB952TY im Katalog", alt: "Quaste für Vorhänge MB952TY" },
+  en: { pick: "Choose the tassel colour", article: "Tassel MB952TY in the catalogue", alt: "Curtain tassel MB952TY" },
 };
 
 type Props = { locale: Locale; title: string; body: string; primary: string; secondary: string; productSlug: string };
@@ -35,7 +35,7 @@ export function HomeHero({ locale, title, body, primary, secondary, productSlug 
   /* The other four colours are fetched once the page is idle, so the first screen stays light. */
   useEffect(() => {
     const timer = window.setTimeout(() => colours.slice(1).forEach(({ id }) => {
-      new Image().src = `/brand/home/tassel-${id}.webp`;
+      new Image().src = `/brand/home/tassel-${id}.webp?v=2`;
       const drape = new Image(); drape.sizes = drapeSizes; drape.srcset = drapeSet(id);
     }), 2500);
     return () => window.clearTimeout(timer);
@@ -45,8 +45,8 @@ export function HomeHero({ locale, title, body, primary, secondary, productSlug 
 
   return <section className="nh-hero" style={{ backgroundColor: colour.ground }}>
     <LivingScene className="nh-scene" eager kick={kick} layers={[
-      { src: `/brand/home/drape-${colour.id}-1920.webp`, srcSet: drapeSet(colour.id), sizes: drapeSizes, motion: "drape", relief: "/brand/home/relief-drape.webp", className: "nh-drape" },
-      { src: `/brand/home/tassel-${colour.id}.webp`, motion: "tassel", relief: `/brand/home/relief-tassel-${colour.id}.webp`, className: "nh-tassel", alt: `${t.alt}, ${colour.name[locale]}` },
+      { src: `/brand/home/drape-${colour.id}-1920.webp?v=2`, srcSet: drapeSet(colour.id), sizes: drapeSizes, motion: "drape", relief: "/brand/home/relief-drape.webp?v=2", className: "nh-drape" },
+      { src: `/brand/home/tassel-${colour.id}.webp?v=2`, motion: "tassel", relief: `/brand/home/relief-tassel-${colour.id}.webp?v=2`, className: "nh-tassel", alt: `${t.alt}, ${colour.name[locale]}` },
     ]} />
     <div className="nh-hero-copy">
       <h1>{title}</h1>
@@ -58,7 +58,7 @@ export function HomeHero({ locale, title, body, primary, secondary, productSlug 
       <div role="group" aria-label={t.pick}>
         {colours.map((colour, index) => <button key={colour.id} type="button" aria-pressed={index === active} aria-label={colour.name[locale]} title={colour.name[locale]} onClick={() => choose(index)}><span style={{ backgroundColor: colour.dot }} /></button>)}
       </div>
-      <Link className="nh-link" href={`/${locale}/product/${productSlug}`}>{t.article}</Link>
+      <Link className="nh-link" href={`/${locale}/product/${productSlug}?variant=${colour.variant}`}>{t.article}</Link>
     </div>
   </section>;
 }

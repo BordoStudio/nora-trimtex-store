@@ -21,6 +21,12 @@ function withoutPricingInternals(product: Product): Product {
   return safeProduct;
 }
 
+/** "china-20486" → 20486. Early imports carry the short family number of an article that is newer still. */
+function supplierNumber(id: string) {
+  const number = Number(id.replace(/^\D+/, "")) || 0;
+  return id.startsWith("china-") && number < 10_000 ? number + 100_000 : number;
+}
+
 function designerPrice(product: Product | undefined) {
   return product?.partnerPriceUsd ?? product?.priceUsd;
 }
@@ -130,10 +136,11 @@ export async function getCatalogProducts(
       seenSkus.add(sku);
       return true;
     });
-    const originalOrder = new Map(localProductsWithoutDuplicateSkus.map((product, index) => [product.id, index]));
-    const mergedProducts = [...apiProductsWithoutDuplicateSkus, ...localProductsWithoutDuplicateSkus]
-      .sort((left, right) => Number(Boolean(right.isNew)) - Number(Boolean(left.isNew))
-        || (originalOrder.get(left.id) ?? Number.MAX_SAFE_INTEGER) - (originalOrder.get(right.id) ?? Number.MAX_SAFE_INTEGER));
+    // The supplier's own sequence, by article: a product imported again gets a new id but keeps its place.
+    // Articles newer than the saved list stand above it, the latest first, as on the supplier's site.
+    const supplierOrder = new Map(localSeedProducts.map((product, index) => [normalizeSku(product), index]));
+    const place = (product: Product) => supplierOrder.get(normalizeSku(product)) ?? -(supplierNumber(product.id) + 1);
+    const mergedProducts = [...apiProductsWithoutDuplicateSkus, ...localProductsWithoutDuplicateSkus].sort((left, right) => place(left) - place(right));
     return mergedProducts.slice(0, options.limit || 100);
   } catch (error) {
     if (process.env.CATALOG_FALLBACK === "false") throw error;

@@ -11,7 +11,7 @@ export function ColourRow({ locale }: { locale: Locale }) {
   return <section className="nh-colours">
     <h2>{titles[locale]}</h2>
     <ul>{tassels.map(([colour, width, article]) => <li key={colour}><Link href={`/${locale}/catalog?colour=${colour}`}>
-      <img src={`/brand/home/hang-${colour}.webp`} alt="" width={width} height={760} loading="lazy" decoding="async" />
+      <img src={`/brand/home/hang-${colour}.webp?v=2`} alt="" width={width} height={760} loading="lazy" decoding="async" />
       <span>{facetLabel(locale, "colours", colour)}<small>{article}</small></span>
     </Link></li>)}</ul>
   </section>;

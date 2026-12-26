@@ -20,8 +20,8 @@ export function CatalogBanner({ category, title, body }: { category?: CategoryId
   const scene = scenes[category || "all"];
   return <header className={`lv-banner${category === "samples" ? " is-samples" : ""}`} style={{ backgroundColor: scene.ground }}>
     <LivingScene eager layers={[
-      { src: `/brand/home/drape-${scene.cloth}-1920.webp`, srcSet: `/brand/home/drape-${scene.cloth}-960.webp 960w, /brand/home/drape-${scene.cloth}-1920.webp 1920w`, sizes: "(max-width: 700px) 180vw, 100vw", motion: "drape", relief: "/brand/home/relief-drape.webp" },
-      { src: `/brand/home/banner-${scene.picture}.webp`, motion: scene.motion, relief: `/brand/home/relief-banner-${scene.picture}.webp`, className: scene.motion === "row" ? "lv-row" : scene.motion === "strip" || scene.picture === "samples" ? "lv-piece" : "lv-set" },
+      { src: `/brand/home/drape-${scene.cloth}-1920.webp?v=2`, srcSet: `/brand/home/drape-${scene.cloth}-960.webp?v=2 960w, /brand/home/drape-${scene.cloth}-1920.webp?v=2 1920w`, sizes: "(max-width: 700px) 180vw, 100vw", motion: "drape", relief: "/brand/home/relief-drape.webp?v=2" },
+      { src: `/brand/home/banner-${scene.picture}.webp?v=2`, motion: scene.motion, relief: `/brand/home/relief-banner-${scene.picture}.webp?v=2`, className: scene.motion === "row" ? "lv-row" : scene.motion === "strip" || scene.picture === "samples" ? "lv-piece" : "lv-set" },
     ]} />
     <div className="lv-banner-copy"><h1>{title}</h1><p>{body}</p></div>
   </header>;

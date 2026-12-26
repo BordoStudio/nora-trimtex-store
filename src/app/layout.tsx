@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   applicationName: "Nora TrimTex",
   manifest: "/manifest.webmanifest",
   category: "Curtain trimmings and accessories",
-  openGraph: { type: "website", siteName: "Nora TrimTex", images: [{ url: "/brand/home/share.jpg", width: 1200, height: 630, alt: "Nora TrimTex curtain trimmings" }] },
-  twitter: { card: "summary_large_image", images: ["/brand/home/share.jpg"] },
+  openGraph: { type: "website", siteName: "Nora TrimTex", images: [{ url: "/brand/home/share.jpg?v=2", width: 1200, height: 630, alt: "Nora TrimTex curtain trimmings" }] },
+  twitter: { card: "summary_large_image", images: ["/brand/home/share.jpg?v=2"] },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
 };
 

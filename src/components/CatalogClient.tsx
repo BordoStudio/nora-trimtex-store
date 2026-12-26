@@ -128,7 +128,7 @@ export function CatalogClient({ locale, products, intros, hasDesignerAccess = fa
         </select></label>
         </div>
       </div>
-      <div className="lv-types" ref={types} role="group" aria-label={t.nav.catalog}>{(["all", ...categoryIds] as const).map((id) => <button key={id} type="button" aria-pressed={id === "all" ? everything : category === id} onClick={() => change((current) => ({ ...current, types: [], sizes: [], ...(id === "all" ? {} : categorySelection(id)) }))}><img src={`/brand/home/thumb-${id}.webp`} alt="" width={240} height={240} loading="lazy" /><span>{id === "all" ? t.catalog.all : t.categories[id]}</span></button>)}</div>
+      <div className="lv-types" ref={types} role="group" aria-label={t.nav.catalog}>{(["all", ...categoryIds] as const).map((id) => <button key={id} type="button" aria-pressed={id === "all" ? everything : category === id} onClick={() => change((current) => ({ ...current, types: [], sizes: [], ...(id === "all" ? {} : categorySelection(id)) }))}><img src={`/brand/home/thumb-${id}.webp?v=2`} alt="" width={240} height={240} loading="lazy" /><span>{id === "all" ? t.catalog.all : t.categories[id]}</span></button>)}</div>
       <div className="cf-layout" ref={list}>
         <aside className="cf-side" aria-label={copy.filters}>{form}</aside>
         <div className="cf-list">
