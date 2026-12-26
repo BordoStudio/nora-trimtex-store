@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { LivingScene } from "@/components/LivingScene";
 import { AccountPanel } from "@/components/AccountPanel";
@@ -12,5 +14,5 @@ export default async function DesignersPage({ params, searchParams }: { params: 
   const returnTo = next && (next.startsWith(`/${locale}/product/`) || next === `/${locale}/catalog`) ? next : `/${locale}/catalog`;
   if (await hasPartnerPricingAccess()) redirect(returnTo);
   const t = designerCopy[locale];
-  return <div className="lv-room"><LivingScene className="lv-behind" eager layers={[{ src: "/brand/home/drape-coral-1920.webp", motion: "drape", relief: "/brand/home/relief-drape.webp" }]} /><div className="designer-access-page"><div className="designer-access-intro"><p className="eyebrow">NORA TRIMTEX</p><h1>{t.title}</h1><p>{t.body}</p></div><AccountPanel locale={locale} designer returnTo={returnTo} /></div></div>;
+  return <div className="lv-room"><LivingScene className="lv-behind" eager layers={[{ src: "/brand/home/drape-coral-1920.webp", motion: "drape", relief: "/brand/home/relief-drape.webp" }]} /><div className="designer-access-page"><div className="designer-access-intro"><h1>{t.title}</h1><p>{t.body}</p><ul>{t.points.map((point) => <li key={point}>{point}</li>)}</ul><Link className="nh-button" href={`/${locale}/account/register?type=partner`}>{t.register}<ArrowRight size={18} aria-hidden="true" /></Link></div><AccountPanel locale={locale} designer returnTo={returnTo} /></div></div>;
 }

@@ -63,7 +63,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </Link>)}</div>
     </section>
     <ColourRow locale={locale} />
-    <section className="nh-process">
+    <section id="order" className="nh-process">
       <div className="nh-process-image"><LivingScene layers={[{ src: "/brand/home/window-back.webp", motion: "still" }, { src: "/brand/home/window-cloth.webp", motion: "window", relief: "/brand/home/relief-window.webp" }, { src: "/brand/home/window-tassel.webp", motion: "knot", relief: "/brand/home/relief-window-tassel.webp", alt: { ru: "Бархатная портьера с подхватом и кистью у высокого окна", uk: "Оксамитова портьєра з підхватом і китицею біля високого вікна", de: "Samtvorhang mit Raffhalter und Quaste am hohen Fenster", en: "Velvet curtain with a tassel tieback at a tall window" }[locale] }]} /><Link className="nh-goods" href={`/${locale}/product/mb996y-154?variant=4153`}>{{ ru: "Кисть", uk: "Китиця", de: "Quaste", en: "Tassel" }[locale]} MB996Y</Link></div>
       <div className="nh-process-copy"><h2>{t.home.process}</h2><p>{t.home.processBody}</p><ol>{[[t.home.step1, t.home.step1Body], [t.home.step2, t.home.step2Body], [t.home.step3, t.home.step3Body]].map(([title, body]) => <li key={title}><h3>{title}</h3><p>{body}</p></li>)}</ol></div>
     </section>

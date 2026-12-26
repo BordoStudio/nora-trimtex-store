@@ -54,15 +54,15 @@ export function AccountPanel({ locale, onClose, designer = false, returnTo }: { 
 
   return <section className={`account-panel account-auth${designer ? " designer-auth" : ""}`} role={designer ? undefined : "dialog"} aria-modal={designer ? undefined : true} aria-label={t.title} onClick={(event) => event.stopPropagation()}>
     {!designer && <button type="button" className="account-close" onClick={onClose} aria-label={t.close}><X /></button>}
-    <span>{{ ru: "Аккаунт Nora TrimTex", uk: "Акаунт Nora TrimTex", de: "Nora TrimTex Konto", en: "Nora TrimTex account" }[locale]}</span><h2>{t.title}</h2>
+    <span>{designer ? designerCopy[locale].have : { ru: "Аккаунт Nora TrimTex", uk: "Акаунт Nora TrimTex", de: "Nora TrimTex Konto", en: "Nora TrimTex account" }[locale]}</span><h2>{t.title}</h2>
     {user ? <div className="account-profile"><CheckCircle2 /><strong>{user.firstName} {user.lastName}</strong><p>{user.email}</p><small>{user.role}</small><button className="button outline" onClick={async () => { await fetch("/api/account/logout", { method: "POST" }); window.location.reload(); }}><LogOut size={16} />{t.logout}</button></div> : <>
       <form className="account-form" onSubmit={submit}>
         <label>{t.email}<input name="email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setIssue(""); }} /></label>
         <label>{t.password}<span className="password-input"><input name="password" type={showPassword ? "text" : "password"} minLength={10} required autoComplete="current-password" onChange={() => setIssue("")} /><button type="button" aria-label={showPassword ? t.hidePassword : t.showPassword} aria-pressed={showPassword} title={showPassword ? t.hidePassword : t.showPassword} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</button></span></label>
         {issueText && <div className={`account-message${issue === "not_found" ? " is-not-found" : ""}`} role="alert"><p>{issueText}</p>{issue === "not_found" && <Link className="button primary wide" href={registerHref} onClick={onClose}>{t.registerEmail}</Link>}</div>}
-        <button className="button primary wide" disabled={busy}>{busy && <LoaderCircle className="spin" size={17} />}{t.submit}</button>
+        <button className={`button ${designer ? "outline" : "primary"} wide`} disabled={busy}>{busy && <LoaderCircle className="spin" size={17} />}{t.submit}</button>
       </form>
-      <div className="account-register-link"><span>{t.noAccount}</span><Link className="button outline wide" href={registerHref} onClick={onClose}>{designer ? designerCopy[locale].register : t.register}</Link></div>
+      {!designer && <div className="account-register-link"><span>{t.noAccount}</span><Link className="button outline wide" href={registerHref} onClick={onClose}>{t.register}</Link></div>}
     </>}
   </section>;
 }
