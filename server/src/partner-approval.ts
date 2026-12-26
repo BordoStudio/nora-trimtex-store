@@ -37,7 +37,7 @@ export async function sendPartnerApprovalRequest(db: Database, user: UserRecord)
   });
   const approvalUrl = `${config.ADMIN_URL.replace(/\/$/, "")}/approve#token=${encodeURIComponent(token)}`;
   const message = partnerApprovalRequestEmail(user, approvalUrl);
-  return sendOwnerNotification({ ...message, idempotencyKey: `partner-approval-${recordId}` });
+  return sendOwnerNotification({ ...message });
 }
 
 export async function approvePartnerByToken(db: Database, token: string) {
@@ -53,6 +53,6 @@ export async function approvePartnerByToken(db: Database, token: string) {
   );
   if (!user) return null;
   const message = partnerDecisionEmail(user.locale, user.firstName, true, `${config.STOREFRONT_URL}/${user.locale}`);
-  await sendEmail({ to: user.email, ...message, idempotencyKey: `partner-approve-link-${record.id}` }).catch(() => false);
+  await sendEmail({ to: user.email, ...message }).catch(() => false);
   return user;
 }

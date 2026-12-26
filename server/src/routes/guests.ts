@@ -88,7 +88,7 @@ export function guestRoutes(db: Database): RoutePlugin {
       };
       await db.collection<GuestMessageRecord>("guestMessages").insertOne(record);
       const text = [`New Nora TrimTex question ${record.id}`, `Name: ${record.name || "—"}`, `Contact: ${record.contact}`, `Page: ${record.page || "—"}`, "", record.message].join("\n");
-      await sendOwnerNotification({ subject: `[Nora TrimTex] Question from ${record.name || record.contact}`, text, idempotencyKey: `chat-${record.id}` }).catch((error) => request.log.error(error, "Chat notification failed"));
+      await sendOwnerNotification({ subject: `[Nora TrimTex] Question from ${record.name || record.contact}`, text }).catch((error) => request.log.error(error, "Chat notification failed"));
       return reply.code(201).send({ data: { id: record.id, status: "received" } });
     });
   };

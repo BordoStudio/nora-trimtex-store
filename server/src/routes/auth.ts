@@ -52,7 +52,7 @@ async function issueVerificationCode(db: Database, user: Pick<UserRecord, "id" |
     createdAt: now,
   });
   const message = verificationEmail(user.locale, user.firstName, code);
-  await sendEmail({ to: user.email, ...message, idempotencyKey: `verify-${recordId}` });
+  await sendEmail({ to: user.email, ...message });
 }
 
 export function authRoutes(db: Database): RoutePlugin {

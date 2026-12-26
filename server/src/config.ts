@@ -1,3 +1,5 @@
+import type { Mailer } from "./email.js";
+
 type Env = Record<string, unknown>;
 
 const text = (env: Env, name: string) => typeof env[name] === "string" && env[name] ? env[name] as string : undefined;
@@ -7,8 +9,8 @@ function read(env: Env) {
   return {
     ASSETS_PUBLIC_URL: text(env, "NEXT_PUBLIC_ASSETS_URL") ?? "http://localhost:4000",
     INTERNAL_API_KEY: text(env, "INTERNAL_API_KEY"),
-    RESEND_API_KEY: text(env, "RESEND_API_KEY"),
-    NOTIFICATION_FROM_EMAIL: text(env, "NOTIFICATION_FROM_EMAIL") ?? "Nora TrimTex <info@noratrim.com>",
+    EMAIL: env.EMAIL as Mailer | undefined,
+    NOTIFICATION_FROM_EMAIL: text(env, "NOTIFICATION_FROM_EMAIL") ?? "info@noratrim.com",
     NOTIFICATION_TO_EMAIL: text(env, "NOTIFICATION_TO_EMAIL") ?? "bordostudio.tex@gmail.com",
     NOTIFICATION_COPY_TO_EMAIL: text(env, "NOTIFICATION_COPY_TO_EMAIL") ?? "",
     STOREFRONT_URL: text(env, "NEXT_PUBLIC_SITE_URL") ?? "http://localhost:4000",

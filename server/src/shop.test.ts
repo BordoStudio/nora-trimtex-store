@@ -14,11 +14,10 @@ const newProduct = { id: "china-1", sku: "ac1", categoryId: "fringe", names, pri
   variants: ["a", "b", "c"].map((id) => ({ id, optionValues: {}, mediaKeys: [`products/china/${id}.jpg`], stock: { tracked: false, available: 0 } })) };
 const customer = { name: "Studio Test", phone: "+49 12345", country: "DE", city: "Berlin", address: "Test 1", postcode: "10115" };
 
-async function shop(t: { mock: { method: typeof import("node:test")["mock"]["method"] } }) {
+async function shop() {
   const d1 = testDatabase(), db = new Database(d1), app = await buildApp(createServices(db), databaseLimiter(d1));
-  const letters: Array<{ to: string[]; subject: string; text: string }> = [];
-  config.RESEND_API_KEY = "test";
-  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => { letters.push(JSON.parse(String(init.body))); return new Response("{}"); });
+  const letters: Array<{ to: string; subject: string; text: string }> = [];
+  config.EMAIL = { send: async (message) => { letters.push(message); } };
   const now = new Date();
   await db.collection("users").insertOne({ id: "admin", email: "admin@example.com", passwordHash: await hashPassword("admin-password"), role: "admin", status: "active", firstName: "A", lastName: "B", locale: "ru", partnerDiscountPercent: 0, createdAt: now, updatedAt: now });
   const call = async (method: string, url: string, payload?: unknown, headers: Record<string, string> = {}, ip = "10.0.0.1") => {
@@ -33,8 +32,8 @@ async function shop(t: { mock: { method: typeof import("node:test")["mock"]["met
   return { db, d1, call, login, letters, admin: await login("admin@example.com", "admin-password") };
 }
 
-test("a product goes from the admin to the catalogue and into an order", async (t) => {
-  const { call, admin, db, letters } = await shop(t);
+test("a product goes from the admin to the catalogue and into an order", async () => {
+  const { call, admin, db, letters } = await shop();
   assert.equal((await call("POST", "/api/v1/admin/products", newProduct)).status, 401);
   const created = await call("POST", "/api/v1/admin/products", newProduct, admin);
   assert.equal(created.status, 201);
@@ -67,8 +66,8 @@ test("a product goes from the admin to the catalogue and into an order", async (
   assert.deepEqual((await call("POST", "/api/v1/admin/products/feature", { skus: ["ac1", "none"] }, admin)).body.data, { matched: 1, modified: 1 });
 });
 
-test("a designer registers, confirms the email, is approved and sees the account", async (t) => {
-  const { call, login, letters, admin } = await shop(t);
+test("a designer registers, confirms the email, is approved and sees the account", async () => {
+  const { call, login, letters, admin } = await shop();
   const person = { accountType: "partner", email: "Designer@Example.com", password: "test-password-123", firstName: "Test", lastName: "Designer", locale: "de" };
   assert.equal((await call("POST", "/api/v1/auth/register", person)).status, 201);
   assert.equal((await call("POST", "/api/v1/auth/register", person)).status, 409);
@@ -106,8 +105,8 @@ test("a designer registers, confirms the email, is approved and sees the account
   assert.equal((await call("GET", "/api/v1/auth/me", undefined, admin)).status, 401);
 });
 
-test("a guest's cart and question reach the admin", async (t) => {
-  const { call, admin } = await shop(t);
+test("a guest's cart and question reach the admin", async () => {
+  const { call, admin } = await shop();
   const guest = { "x-guest-id": "guest-0123456789abcdef" };
   assert.equal((await call("GET", "/api/v1/cart")).status, 401);
   assert.equal((await call("POST", "/api/v1/guests/session", { page: "/ru", referrer: "https://a.example" }, guest)).status, 202);
@@ -122,8 +121,8 @@ test("a guest's cart and question reach the admin", async (t) => {
   assert.deepEqual((await call("DELETE", "/api/v1/admin/guests", undefined, admin)).body.data.deleted, { sessions: 1, carts: 1, messages: 1 });
 });
 
-test("sign-in attempts are limited for one visitor across all instances", async (t) => {
-  const { call } = await shop(t);
+test("sign-in attempts are limited for one visitor across all instances", async () => {
+  const { call } = await shop();
   const attempt = (ip: string) => call("POST", "/api/v1/auth/login", { email: "admin@example.com", password: "wrong-password" }, {}, ip);
   let last = 0;
   for (let index = 0; index < 11; index += 1) last = (await attempt("10.0.0.9")).status;

@@ -86,8 +86,8 @@ export function sampleRequestRoutes(repository: SampleRequestRepository): RouteP
         request.body.items.reduce((sum, item) => sum + item.quantity, 0),
       );
       const results = await Promise.allSettled([
-        sendOwnerNotification({ subject: `[Nora TrimTex] New sample request ${requestNumber}`, text: ownerText, replyTo: request.body.customer.email, idempotencyKey: `sample-owner-${requestNumber}` }),
-        sendEmail({ to: request.body.customer.email, ...customerMessage, idempotencyKey: `sample-customer-${requestNumber}` }),
+        sendOwnerNotification({ subject: `[Nora TrimTex] New sample request ${requestNumber}`, text: ownerText, replyTo: request.body.customer.email }),
+        sendEmail({ to: request.body.customer.email, ...customerMessage }),
       ]);
       results.forEach((result, index) => { if (result.status === "rejected") request.log.error(result.reason, index === 0 ? "Owner sample notification failed" : "Customer sample confirmation failed"); });
       return reply.code(201).send({ data: { requestNumber, status: document.status } });

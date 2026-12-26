@@ -102,7 +102,7 @@ export function adminRoutes(db: Database): RoutePlugin {
       );
       if (action === "approve" || action === "reject") {
         const message = partnerDecisionEmail(user.locale, user.firstName, action === "approve", `${config.STOREFRONT_URL}/${user.locale}`);
-        await sendEmail({ to: user.email, ...message, idempotencyKey: `partner-${action}-${user.id}` })
+        await sendEmail({ to: user.email, ...message })
           .catch((error) => request.log.error(error, "Partner decision email failed"));
       }
       return { data: { status, user: { ...publicUser(user), status, approvedAt: action === "approve" ? now : user.approvedAt, approvedBy: action === "approve" ? admin.id : user.approvedBy, updatedAt: now } } };

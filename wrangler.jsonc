@@ -17,13 +17,16 @@
   "r2_buckets": [
     { "binding": "PRODUCT_ASSETS", "bucket_name": "nora-trimtex-assets" }
   ],
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["info@noratrim.com"] }
+  ],
   "d1_databases": [
     { "binding": "DB", "database_name": "nora-trimtex", "database_id": "3a6f2a8f-dfa3-44ed-99dd-e7ac40d2fd81", "migrations_dir": "server/migrations" }
   ],
   "observability": {
     "enabled": true
   },
-  // Secrets (INTERNAL_API_KEY, RESEND_API_KEY, PRIVACY_IP_SALT) are set on the Worker, not here.
+  // Secrets (INTERNAL_API_KEY, PRIVACY_IP_SALT) are set on the Worker, not here.
   "keep_vars": true,
   "vars": {
     "CATALOG_FALLBACK": "true",

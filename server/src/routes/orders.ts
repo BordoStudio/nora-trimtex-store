@@ -98,8 +98,8 @@ export function orderRoutes(repository: OrderRepository, db?: Database): RoutePl
         request.body.items.reduce((sum, item) => sum + item.quantity, 0),
       );
       const results = await Promise.allSettled([
-        sendOwnerNotification({ subject: `[Nora TrimTex] New order ${orderNumber}`, text: notification, replyTo: request.body.customer.email, idempotencyKey: `order-owner-${orderNumber}` }),
-        sendEmail({ to: request.body.customer.email, ...customerMessage, idempotencyKey: `order-customer-${orderNumber}` }),
+        sendOwnerNotification({ subject: `[Nora TrimTex] New order ${orderNumber}`, text: notification, replyTo: request.body.customer.email }),
+        sendEmail({ to: request.body.customer.email, ...customerMessage }),
       ]);
       results.forEach((result, index) => { if (result.status === "rejected") request.log.error(result.reason, index === 0 ? "Owner order notification failed" : "Customer order confirmation failed"); });
       return reply.code(201).send({ data: { id: orderNumber, status: document.status } });

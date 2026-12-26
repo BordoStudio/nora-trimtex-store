@@ -142,7 +142,7 @@ Before connecting the final Cloudflare domain, rebuild with final `NEXT_PUBLIC_S
 
 The account button contains sign-in plus separate retail and partner registration forms. Retail accounts become active after email verification. Partner accounts move to `pending_approval` after verification and see partner prices only after an administrator approves them. There is no shared access password or separate login area.
 
-Set `RESEND_API_KEY` and a verified `NOTIFICATION_FROM_EMAIL` to deliver confirmation and approval emails. Set `ADMIN_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` on the API service to bootstrap the administrator. The password is never committed to this repository.
+Letters go out through Cloudflare Email Sending (the `EMAIL` binding) from info@noratrim.com. Owner notifications go to `NOTIFICATION_TO_EMAIL` (default in `server/src/config.ts`). The administrator is an ordinary record in `users` with the role `admin`.
 
 The administration UI is available at `/admin`. Point an `admin` DNS record (for example `admin.example.com`) to the same frontend service; the Next proxy rewrites the subdomain root to `/admin`. Set `AUTH_COOKIE_DOMAIN=.example.com` only when the shop and admin UI use sibling subdomains. The panel lists registered clients, their saved cart, order history and pending partner applications.
 
