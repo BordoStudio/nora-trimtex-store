@@ -98,3 +98,20 @@ test("catalog and sample request API", async () => {
 
   await app.close();
 });
+
+test("request limits count each visitor of the storefront separately", async () => {
+  const app = await buildApp(services);
+  const key = { "x-internal-api-key": "test-internal-api-key-000000000000" };
+  const spend = async (headers: Record<string, string>, url: string) => {
+    let last = 0;
+    for (let index = 0; index < 125; index += 1) last = (await app.inject({ method: "GET", url, headers })).statusCode;
+    return last;
+  };
+  const catalog = "/api/v1/catalog/products/test-product?locale=en";
+  assert.equal(await spend(key, catalog), 200, "the storefront's own catalogue reads are not limited");
+  assert.equal(await spend({ ...key, "x-visitor-ip": "10.0.0.1" }, "/health"), 429, "one visitor is still limited");
+  assert.equal((await app.inject({ method: "GET", url: "/health", headers: { ...key, "x-visitor-ip": "10.0.0.2" } })).statusCode, 200, "another visitor is not");
+  assert.equal(await spend({ "x-visitor-ip": "10.0.0.3" }, catalog), 429, "without the key the limit stays");
+  assert.equal((await app.inject({ method: "GET", url: catalog, headers: { "x-visitor-ip": "10.0.0.4" } })).statusCode, 429, "and the visitor address is not trusted");
+  await app.close();
+});

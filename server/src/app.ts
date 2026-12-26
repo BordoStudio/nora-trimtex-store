@@ -1,4 +1,4 @@
-import Fastify from "fastify";
+import Fastify, { type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
@@ -29,7 +29,18 @@ export async function buildApp(services: AppServices) {
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   });
-  await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
+  // The storefront calls this API from one address for every visitor. Its key lets the limits
+  // count each visitor separately, and leaves its own catalogue reads (cached there) uncounted.
+  const fromStorefront = (request: FastifyRequest) => Boolean(config.INTERNAL_API_KEY && request.headers["x-internal-api-key"] === config.INTERNAL_API_KEY);
+  await app.register(rateLimit, {
+    max: 120,
+    timeWindow: "1 minute",
+    allowList: (request) => fromStorefront(request) && request.method === "GET" && request.url.startsWith("/api/v1/catalog/"),
+    keyGenerator: (request) => {
+      const visitor = request.headers["x-visitor-ip"];
+      return fromStorefront(request) && typeof visitor === "string" && visitor ? `visitor:${visitor}` : request.ip;
+    },
+  });
   await app.register(healthRoutes(services.databaseHealth));
   await app.register(catalogRoutes(services.catalog));
   await app.register(sampleRequestRoutes(services.sampleRequests));

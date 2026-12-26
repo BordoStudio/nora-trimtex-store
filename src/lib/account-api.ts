@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 
 export const accountCookieName = "nora-account-session";
 const backendUrl = () => process.env.CATALOG_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4001";
@@ -7,6 +7,12 @@ export async function accountRequest(path: string, init: RequestInit = {}, withS
   const headers = new Headers(init.headers);
   if (init.body !== undefined && !headers.has("content-type")) {
     headers.set("content-type", "application/json");
+  }
+  // Lets the API apply its request limits to this visitor instead of to the whole shop.
+  const visitor = (await requestHeaders()).get("cf-connecting-ip");
+  if (visitor && process.env.INTERNAL_API_KEY) {
+    headers.set("x-internal-api-key", process.env.INTERNAL_API_KEY);
+    headers.set("x-visitor-ip", visitor);
   }
   if (withSession) {
     const token = (await cookies()).get(accountCookieName)?.value;

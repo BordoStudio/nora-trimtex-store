@@ -191,7 +191,9 @@ async function loadCatalogProductBySlug(locale: Locale, slug: string, includePri
   } catch (error) {
     if (process.env.CATALOG_FALLBACK === "false") throw error;
     const product = getSeedProductBySlug(locale, slug);
-    return product ? accountPrice(product) : undefined;
+    // The API failed, so nobody knows whether this product exists: an error page, not "no such page".
+    if (!product) throw error;
+    return accountPrice(product);
   }
 }
 
