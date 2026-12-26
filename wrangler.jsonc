@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "nora-trimtex",
-  "main": ".open-next/worker.js",
+  "main": "image-worker.mjs",
   "workers_dev": true,
   "compatibility_date": "2026-08-04",
   "compatibility_flags": ["nodejs_compat"],

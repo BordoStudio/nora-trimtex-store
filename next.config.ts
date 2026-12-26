@@ -1,10 +1,5 @@
 import type { NextConfig } from "next";
 
-// Keep the build-time image optimizer aligned with the public R2 asset host.
-// Cloudflare runtime vars are not available while Next config is evaluated.
-const assetsUrl = process.env.NEXT_PUBLIC_ASSETS_URL || "https://assets.noratrim.com";
-const assets = new URL(assetsUrl);
-
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   output: "standalone",
@@ -42,12 +37,11 @@ const nextConfig: NextConfig = {
     }];
   },
   images: {
-    qualities: [75, 90, 95],
-    remotePatterns: [{ protocol: assets.protocol.replace(":", "") as "http" | "https", hostname: assets.hostname, port: assets.port, pathname: "/**" }],
-    localPatterns: [
-      { pathname: "/products/**" },
-      { pathname: "/brand/**" },
-    ],
+    // Three stored widths, see src/lib/image-loader.ts and image-worker.mjs.
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
+    deviceSizes: [640, 1280],
+    imageSizes: [200],
   },
 };
 

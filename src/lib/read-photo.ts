@@ -1,3 +1,4 @@
+import { sizedImage } from "@/lib/image-loader";
 import { readColours } from "@/lib/product-colour";
 
 const side = 160;
@@ -20,7 +21,7 @@ async function read(source: string): Promise<string> {
 }
 
 /** The photo goes through the site's own image address: a canvas may not read pixels from another host. */
-export const coloursFromImage = (url: string) => read(`/_next/image?url=${encodeURIComponent(url)}&w=384&q=75`);
+export const coloursFromImage = (url: string) => read(sizedImage(url, 640));
 
 export async function coloursFromFile(file: File) {
   const url = URL.createObjectURL(file);
