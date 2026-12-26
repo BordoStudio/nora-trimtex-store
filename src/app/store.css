@@ -98,14 +98,14 @@ main .nh-faq h2 { font-size:clamp(32px,3.7vw,58px); line-height:1.12; }
 .lv-room .designer-access-intro h1 { overflow-wrap:break-word; }
 
 /* Every colour gets the room its tassel takes, not its caption: --body is the tassel's width in the 760 px picture. */
-main .nh-colours { --h:clamp(300px,32vw,500px); }
+main .nh-colours { --h:clamp(300px,29vw,500px); }
 main .nh-colours img { height:var(--h); }
 main .nh-colours li { min-width:calc(var(--h)*var(--body)/760 + 8px); }
 @media(max-width:1099px) { main .nh-colours { --h:340px; }main .nh-colours li { min-width:max(88px,calc(var(--h)*var(--body)/760 + 12px)); } }
 /* All sixteen colours in view on a laptop: nobody should have to guess that grey and black are further right. */
 @media(min-width:1100px) and (max-width:1439px) {
-  main .nh-colours { --h:clamp(270px,27vw,380px); }
+  main .nh-colours { --h:clamp(260px,25vw,360px); }
   main .nh-colours ul { padding-left:12px; padding-right:12px; overflow:visible; }
-  main .nh-colours li { padding:0 2px; }
+  main .nh-colours li { min-width:calc(var(--h)*var(--body)/760 + 4px); padding:0 1px; }
   main .nh-colours span { font-size:12.5px; letter-spacing:-.01em; }main .nh-colours small { font-size:12px; letter-spacing:-.03em; }
 }
