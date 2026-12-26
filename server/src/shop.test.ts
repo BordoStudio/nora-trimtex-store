@@ -94,7 +94,9 @@ test("a designer registers, confirms the email, is approved and sees the account
   assert.equal(users.length, 1);
   assert.equal(users[0].cartItems, 1);
   assert.equal(JSON.stringify(users).includes("scrypt"), false);
-  assert.equal((await call("GET", `/api/v1/admin/users/${me.id}`, undefined, admin)).body.data.sessions.length, 1);
+  const card = (await call("GET", `/api/v1/admin/users/${me.id}`, undefined, admin)).body.data;
+  assert.equal(card.sessions.length, 1);
+  assert.equal(/passwordHash|ipHash|tokenHash/.test(JSON.stringify(card)), false);
   assert.equal((await call("GET", "/api/v1/admin/activity", undefined, admin)).body.data.sessions.length, 2);
   assert.equal((await call("PATCH", `/api/v1/admin/users/${me.id}/status`, { action: "disable" }, admin)).body.data.status, "disabled");
   assert.equal((await call("GET", "/api/v1/auth/me", undefined, session)).status, 401);

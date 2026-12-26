@@ -79,7 +79,7 @@ export function adminRoutes(db: Database): RoutePlugin {
       const user = await db.collection<UserRecord>("users").findOne({ id: request.params.id });
       if (!user) return reply.code(404).send({ error: "not_found" });
       const [cart, orders, sessions, connectedAccounts] = await Promise.all([
-        db.collection<CartRecord>("carts").findOne({ userId: user.id }, { projection: { _id: 0 } }),
+        db.collection<CartRecord>("carts").findOne({ userId: user.id }, { projection: { _id: 0, ipHash: 0 } }),
         db.collection<OrderDocument>("orders").find({ "customer.email": user.email }, { projection: { _id: 0 } }).sort({ createdAt: -1 }).toArray(),
         db.collection<SessionRecord>("authSessions").find({ userId: user.id }, { projection: { _id: 0, tokenHash: 0, ipHash: 0 } }).sort({ lastSeenAt: -1 }).limit(30).toArray(),
         db.collection<ConnectedAccountRecord>("connectedAccounts").find({ userId: user.id }, { projection: { _id: 0, userId: 0 } }).sort({ createdAt: -1 }).toArray(),
