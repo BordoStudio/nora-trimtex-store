@@ -18,11 +18,11 @@ async function photo(request, env, ctx, width, key) {
   const response = new Response(object.body, { headers: {
     "content-type": sized ? "image/webp" : object.httpMetadata?.contentType || "image/jpeg",
     "content-length": String(object.size),
-    // The original may get its copy later, so it is kept for a day only.
-    "cache-control": sized ? "public, max-age=31536000, immutable" : "public, max-age=86400",
+    // The original may get its copy later, so it is kept for ten minutes only.
+    "cache-control": sized ? "public, max-age=31536000, immutable" : "public, max-age=600",
     "x-content-type-options": "nosniff",
   } });
-  ctx.waitUntil(caches.default.put(request, response.clone()));
+  if (sized) ctx.waitUntil(caches.default.put(request, response.clone()));
   return response;
 }
 
