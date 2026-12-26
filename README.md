@@ -109,7 +109,7 @@ pnpm dry-run:cloudflare
 
 ### Automatic deployment
 
-Pushes to `main` are deployed by Cloudflare Workers Builds, connected once in the dashboard of the account that owns the `nora-trimtex` Worker (Workers & Pages → `nora-trimtex` → Settings → Builds):
+Connected on 26.12.2026: every push to `main` goes live on noratrim.com by itself. The builds run in Cloudflare Workers Builds, set up in the dashboard of the account that owns the `nora-trimtex` Worker (Workers & Pages → `nora-trimtex` → Settings → Builds):
 
 | Setting | Value |
 | --- | --- |
