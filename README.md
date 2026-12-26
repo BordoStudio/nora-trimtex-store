@@ -154,3 +154,7 @@ pnpm --dir server test
 ```
 
 Set `NEXT_PUBLIC_SITE_URL` to the final domain before the production build so canonical URLs, hreflang, sitemap and structured data use the purchased domain. The current brand name is `Nora TrimTex`.
+
+### Product photo sizes
+
+Pages ask for `/img/<200|640|1280>/products/…`. `image-worker.mjs` answers with the WebP copy from R2 (`sized/<width>/…`) or, if there is none, with the original. After a large import make the missing copies: `python scripts/make-image-sizes.py ~/claude-worktrees/nora-images`. Cloudflare Images is not connected: it charges above 5000 variants a month.
