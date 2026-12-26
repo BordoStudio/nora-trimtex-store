@@ -159,4 +159,4 @@ Set `NEXT_PUBLIC_SITE_URL` to the final domain before the production build so ca
 
 ### Product photo sizes
 
-Pages ask for `/img/<200|640|1280>/products/…`. `image-worker.mjs` answers with the WebP copy from R2 (`sized/<width>/…`) or, if there is none, with the original. After a large import make the missing copies: `python scripts/make-image-sizes.py ~/claude-worktrees/nora-images`. Cloudflare Images is not connected: it charges above 5000 variants a month.
+Pages ask for `/img/<200|640|1280>/products/…`. `image-worker.mjs` answers with the WebP copy from R2 (`sized/<width>/…`) or, if there is none, with the original. After a large import make the missing copies: `python scripts/make-image-sizes.py ~/claude-worktrees/nora-images`. Keep `made.txt` and `sent.txt` in that folder: with them the script handles only new photos (about 10 minutes), without them all of them (about two hours). Cloudflare Images is not connected: it charges above 5000 variants a month.
