@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import Fastify from "fastify";
+import { Api } from "./http.js";
 import { colourIds, cleanColours } from "./domain/colours.js";
-import type { MongoDatabase } from "./mongo.js";
+import type { Database } from "./database.js";
 import { adminRoutes } from "./routes/admin.js";
 import { catalogRoutes } from "./routes/catalog.js";
 import type { CatalogRepository } from "./repositories.js";
@@ -17,14 +17,14 @@ function fakeDatabase(role: string) {
   const db = { collection: (name: string) => ({
     findOne: async (filter: { id?: string }) => name === "products" && filter.id !== product.id ? null : rows[name],
     updateOne: async (_filter: unknown, update: { $set: Record<string, unknown> }) => { if (name === "products") updates.push(update.$set); return { matchedCount: 1 }; },
-  }) } as unknown as MongoDatabase;
+  }) } as unknown as Database;
   return { db, updates };
 }
 const headers = { authorization: "Bearer test" };
 
 test("admin edits type and colours without touching anything else", async () => {
   const { db, updates } = fakeDatabase("admin");
-  const app = Fastify();
+  const app = new Api({ quiet: true });
   await app.register(adminRoutes(db));
   const before = await app.inject({ method: "GET", url: "/api/v1/admin/products/p1/properties", headers });
   assert.equal(before.statusCode, 200);
@@ -34,26 +34,23 @@ test("admin edits type and colours without touching anything else", async () => 
   assert.deepEqual(updates, [{ categoryId: "tassels-large", "variants.1.optionValues.colour": "milk gold" }]);
   assert.equal((await app.inject({ method: "PATCH", url: "/api/v1/admin/products/p1/properties", headers, payload: { categoryId: "nope" } })).statusCode, 400);
   assert.equal((await app.inject({ method: "PATCH", url: "/api/v1/admin/products/p2/properties", headers, payload: {} })).statusCode, 404);
-  await app.close();
 });
 
 test("only an administrator may edit properties", async () => {
   const { db, updates } = fakeDatabase("retail");
-  const app = Fastify();
+  const app = new Api({ quiet: true });
   await app.register(adminRoutes(db));
   assert.equal((await app.inject({ method: "PATCH", url: "/api/v1/admin/products/p1/properties", headers, payload: { categoryId: "home" } })).statusCode, 403);
   assert.equal((await app.inject({ method: "PATCH", url: "/api/v1/admin/products/p1/properties", payload: { categoryId: "home" } })).statusCode, 401);
   assert.equal(updates.length, 0);
-  await app.close();
 });
 
 test("catalogue lists only the colours set by hand", async () => {
   const edited = { ...product, variants: [variant("a"), { ...variant("b"), optionValues: { colour: "milk" } }] };
-  const app = Fastify();
+  const app = new Api({ quiet: true });
   await app.register(catalogRoutes({ listProducts: async () => ({ items: [edited], total: 1 }) } as unknown as CatalogRepository));
   const [item] = (await app.inject({ method: "GET", url: "/api/v1/catalog/products" })).json().data;
   assert.deepEqual(item.variantColours.map((entry: { id: string; colours: string }) => [entry.id, entry.colours]), [["b", "milk"]]);
-  await app.close();
 });
 
 test("the colour list matches the storefront", async () => {

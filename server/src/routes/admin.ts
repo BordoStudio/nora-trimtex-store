@@ -1,12 +1,12 @@
-import type { FastifyPluginAsync } from "fastify";
+import type { RoutePlugin } from "../http.js";
 import { randomUUID } from "node:crypto";
-import type { MongoDatabase } from "../mongo.js";
+import type { Database } from "../database.js";
 import { requireAdmin, type UserRecord } from "../auth.js";
 import { sendEmail } from "../email.js";
 import { partnerDecisionEmail } from "../email-templates.js";
 import { config } from "../config.js";
 import type { OrderDocument, ProductDocument } from "../domain/types.js";
-import { publicAssetUrl } from "../storage/r2.js";
+import { publicAssetUrl } from "../storage/public-url.js";
 import { categorySeed } from "../domain/categories.js";
 import { cleanColours } from "../domain/colours.js";
 import type { GuestMessageRecord, GuestSessionRecord } from "./guests.js";
@@ -40,7 +40,7 @@ const publicUser = (user: UserRecord) => {
   return safe;
 };
 
-export function adminRoutes(db: MongoDatabase): FastifyPluginAsync {
+export function adminRoutes(db: Database): RoutePlugin {
   return async (app) => {
     app.get<{ Querystring: { status?: string; role?: string; q?: string; search?: string } }>("/api/v1/admin/users", async (request) => {
       await requireAdmin(db, request);
@@ -56,15 +56,13 @@ export function adminRoutes(db: MongoDatabase): FastifyPluginAsync {
       users.sort((a, b) => Number(b.status === "pending_approval") - Number(a.status === "pending_approval"));
       const userIds = users.map((user) => user.id);
       const emails = users.map((user) => user.email);
-      const [carts, orderCounts] = await Promise.all([
+      const [carts, customerOrders] = await Promise.all([
         db.collection<CartRecord>("carts").find({ userId: { $in: userIds } }, { projection: { _id: 0 } }).toArray(),
-        db.collection<OrderDocument>("orders").aggregate<{ _id: string; count: number }>([
-          { $match: { "customer.email": { $in: emails } } },
-          { $group: { _id: { $toLower: "$customer.email" }, count: { $sum: 1 } } },
-        ]).toArray(),
+        db.collection<OrderDocument>("orders").find({ "customer.email": { $in: emails } }, { projection: { customer: 1 } }).toArray(),
       ]);
       const cartsByUser = new Map(carts.map((cart) => [cart.userId, cart]));
-      const ordersByEmail = new Map(orderCounts.map((entry) => [entry._id, entry.count]));
+      const ordersByEmail = new Map<string, number>();
+      for (const order of customerOrders) { const email = order.customer.email.toLowerCase(); ordersByEmail.set(email, (ordersByEmail.get(email) ?? 0) + 1); }
       return { data: { items: users.map((user) => {
         const cart = cartsByUser.get(user.id);
         return {
@@ -174,7 +172,7 @@ export function adminRoutes(db: MongoDatabase): FastifyPluginAsync {
         ? undefined
         : Number(body.partnerPriceUsd);
       if (partnerPriceUsd !== undefined && (!Number.isFinite(partnerPriceUsd) || partnerPriceUsd < 0 || partnerPriceUsd > 1_000_000)) return reply.code(400).send({ error: "invalid_price" });
-      const duplicate = await db.collection<ProductDocument>("products").findOne({ sku: { $regex: `^${escapeRegex(sku)}$`, $options: "i" } });
+      const duplicate = await db.collection<ProductDocument>("products").findOne({ $or: [{ sku: new RegExp(`^${escapeRegex(sku)}$`, "i") }] });
       if (duplicate) return reply.code(409).send({ error: "product_exists", data: { id: duplicate.id, sku: duplicate.sku, slug: duplicate.slug } });
       const now = new Date();
       const id = String(body.id || randomUUID()).slice(0, 120);

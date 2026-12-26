@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
-import type { FastifyPluginAsync } from "fastify";
-import type { MongoDatabase } from "../mongo.js";
+import type { RoutePlugin } from "../http.js";
+import type { Database } from "../database.js";
 import { createSession, getSessionUser, hashPassword, hashToken, normalizeEmail, verifyPassword, type AccountRole, type UserRecord } from "../auth.js";
 import { sendEmail } from "../email.js";
 import { verificationEmail } from "../email-templates.js";
@@ -33,7 +33,7 @@ type AuthTokenRecord = {
 
 const verificationCode = () => String(randomInt(100_000, 1_000_000));
 
-async function issueVerificationCode(db: MongoDatabase, user: Pick<UserRecord, "id" | "role" | "email" | "firstName" | "locale">) {
+async function issueVerificationCode(db: Database, user: Pick<UserRecord, "id" | "role" | "email" | "firstName" | "locale">) {
   const now = new Date();
   const code = verificationCode();
   const recordId = randomUUID();
@@ -55,7 +55,7 @@ async function issueVerificationCode(db: MongoDatabase, user: Pick<UserRecord, "
   await sendEmail({ to: user.email, ...message, idempotencyKey: `verify-${recordId}` });
 }
 
-export function authRoutes(db: MongoDatabase): FastifyPluginAsync {
+export function authRoutes(db: Database): RoutePlugin {
   return async (app) => {
     app.post<{ Body: RegisterBody }>("/api/v1/auth/register", { config: { rateLimit: { max: 6, timeWindow: "10 minutes" } } }, async (request, reply) => {
       const body = request.body;
@@ -63,7 +63,7 @@ export function authRoutes(db: MongoDatabase): FastifyPluginAsync {
         return reply.code(400).send({ error: "invalid_registration" });
       }
       const email = normalizeEmail(body.email);
-      if (await db.collection<UserRecord>("users").findOne({ email }, { projection: { _id: 1 } })) {
+      if (await db.collection<UserRecord>("users").findOne({ email })) {
         return reply.code(409).send({ error: "email_already_registered" });
       }
 
@@ -99,7 +99,6 @@ export function authRoutes(db: MongoDatabase): FastifyPluginAsync {
       const record = await db.collection<AuthTokenRecord>("authTokens").findOneAndUpdate(
         { tokenHash: hashToken(credential), purpose: "verify_email", usedAt: { $exists: false }, expiresAt: { $gt: now }, ...(email ? { email } : {}) },
         { $set: { usedAt: now } },
-        { returnDocument: "before" },
       );
       if (!record) return reply.code(400).send({ error: "invalid_or_expired_token" });
       const nextStatus = record.role === "partner" ? "pending_approval" : "active";

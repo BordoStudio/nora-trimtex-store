@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import type { FastifyRequest } from "fastify";
-import type { MongoDatabase } from "./mongo.js";
+import type { Visitor } from "./http.js";
+import type { Database } from "./database.js";
 import { config } from "./config.js";
 
 const scrypt = promisify(scryptCallback);
@@ -66,12 +66,12 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
-export function bearerToken(request: FastifyRequest): string | undefined {
+export function bearerToken(request: Visitor): string | undefined {
   const value = request.headers.authorization;
   return value?.startsWith("Bearer ") ? value.slice(7).trim() : undefined;
 }
 
-export async function getSessionUser(db: MongoDatabase, request: FastifyRequest): Promise<AuthUser | null> {
+export async function getSessionUser(db: Database, request: Visitor): Promise<AuthUser | null> {
   const token = bearerToken(request);
   if (!token) return null;
   const tokenHash = hashToken(token);
@@ -83,19 +83,19 @@ export async function getSessionUser(db: MongoDatabase, request: FastifyRequest)
   return user;
 }
 
-export async function requireUser(db: MongoDatabase, request: FastifyRequest): Promise<AuthUser> {
+export async function requireUser(db: Database, request: Visitor): Promise<AuthUser> {
   const user = await getSessionUser(db, request);
   if (!user || user.status !== "active") throw Object.assign(new Error("Authentication required"), { statusCode: 401 });
   return user;
 }
 
-export async function requireAdmin(db: MongoDatabase, request: FastifyRequest): Promise<AuthUser> {
+export async function requireAdmin(db: Database, request: Visitor): Promise<AuthUser> {
   const user = await requireUser(db, request);
   if (user.role !== "admin") throw Object.assign(new Error("Administrator access required"), { statusCode: 403 });
   return user;
 }
 
-export async function createSession(db: MongoDatabase, userId: string, request: FastifyRequest) {
+export async function createSession(db: Database, userId: string, request: Visitor) {
   const token = issueToken();
   const now = new Date();
   const expiresAt = new Date(now.getTime() + config.AUTH_SESSION_DAYS * 86_400_000);
@@ -113,50 +113,10 @@ export async function createSession(db: MongoDatabase, userId: string, request: 
     createdAt: now,
     lastSeenAt: now,
   };
-  await db.collection<SessionRecord>("authSessions").insertOne(document);
+  await Promise.all([
+    db.collection<SessionRecord>("authSessions").insertOne(document),
+    db.collection("authSessions").deleteMany({ expiresAt: { $lt: now } }),
+    db.collection("authTokens").deleteMany({ expiresAt: { $lt: now } }),
+  ]);
   return { token, expiresAt };
-}
-
-export async function ensureAdminUser(db: MongoDatabase): Promise<void> {
-  if (!config.ADMIN_EMAIL || !config.ADMIN_BOOTSTRAP_PASSWORD) return;
-  const email = normalizeEmail(config.ADMIN_EMAIL);
-  const passwordHash = await hashPassword(config.ADMIN_BOOTSTRAP_PASSWORD);
-  const now = new Date();
-  const users = db.collection<UserRecord>("users");
-  await users.updateOne(
-    { email },
-    {
-      $set: {
-        passwordHash,
-        role: "admin",
-        status: "active",
-        firstName: "Администратор",
-        lastName: "",
-        emailVerifiedAt: now,
-        partnerDiscountPercent: 0,
-        updatedAt: now,
-      },
-      $setOnInsert: {
-        id: randomUUID(),
-        email,
-        locale: "ru",
-        createdAt: now,
-      },
-    },
-    { upsert: true },
-  );
-
-  // ADMIN_EMAIL is the canonical administrator identity. Remove obsolete
-  // bootstrap administrators after an address change so the previous email
-  // can no longer be used to access the dashboard.
-  const obsoleteAdmins = await users
-    .find({ role: "admin", email: { $ne: email } }, { projection: { id: 1 } })
-    .toArray();
-  if (obsoleteAdmins.length > 0) {
-    const obsoleteIds = obsoleteAdmins.map((admin) => admin.id);
-    await Promise.all([
-      users.deleteMany({ id: { $in: obsoleteIds } }),
-      db.collection<SessionRecord>("authSessions").deleteMany({ userId: { $in: obsoleteIds } }),
-    ]);
-  }
 }

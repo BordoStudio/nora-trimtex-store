@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyPluginAsync } from "fastify";
+import type { RoutePlugin } from "../http.js";
 import { locales, type Locale, type OrderDocument } from "../domain/types.js";
 import type { OrderRepository } from "../repositories.js";
-import type { MongoDatabase } from "../mongo.js";
+import type { Database } from "../database.js";
 import { getSessionUser } from "../auth.js";
 import { sendEmail, sendOwnerNotification } from "../email.js";
 import { orderConfirmationEmail } from "../email-templates.js";
@@ -13,7 +13,7 @@ type OrderBody = {
   items: Array<{ productId: string; sku: string; name?: string; slug?: string; categoryId?: string; variantId?: string; variantLabel?: string; unitPriceUsd?: number; quantity: number }>;
 };
 
-export function orderRoutes(repository: OrderRepository, db?: MongoDatabase): FastifyPluginAsync {
+export function orderRoutes(repository: OrderRepository, db?: Database): RoutePlugin {
   return async (app) => {
     app.post<{ Body: OrderBody }>("/api/v1/orders", {
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },

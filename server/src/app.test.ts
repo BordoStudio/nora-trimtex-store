@@ -95,23 +95,37 @@ test("catalog and sample request API", async () => {
   assert.match(order.json().data.id, /^LTX-\d{8}-[A-Z0-9]{6}$/);
   assert.equal(insertedOrders.length, 1);
   assert.deepEqual(insertedOrderPricing[0], { tier: "retail" });
-
-  await app.close();
 });
 
-test("request limits count each visitor of the storefront separately", async () => {
+test("request limits count each visitor separately", async () => {
   const app = await buildApp(services);
   const key = { "x-internal-api-key": "test-internal-api-key-000000000000" };
-  const spend = async (headers: Record<string, string>, url: string) => {
+  const spend = async (ip: string, url: string, headers = {}) => {
     let last = 0;
-    for (let index = 0; index < 125; index += 1) last = (await app.inject({ method: "GET", url, headers })).statusCode;
+    for (let index = 0; index < 125; index += 1) last = (await app.inject({ method: "GET", url, headers, ip })).statusCode;
     return last;
   };
   const catalog = "/api/v1/catalog/products/test-product?locale=en";
-  assert.equal(await spend(key, catalog), 200, "the storefront's own catalogue reads are not limited");
-  assert.equal(await spend({ ...key, "x-visitor-ip": "10.0.0.1" }, "/health"), 429, "one visitor is still limited");
-  assert.equal((await app.inject({ method: "GET", url: "/health", headers: { ...key, "x-visitor-ip": "10.0.0.2" } })).statusCode, 200, "another visitor is not");
-  assert.equal(await spend({ "x-visitor-ip": "10.0.0.3" }, catalog), 429, "without the key the limit stays");
-  assert.equal((await app.inject({ method: "GET", url: catalog, headers: { "x-visitor-ip": "10.0.0.4" } })).statusCode, 429, "and the visitor address is not trusted");
-  await app.close();
+  assert.equal(await spend("10.0.0.1", catalog, key), 200, "the storefront's own catalogue reads are not limited");
+  assert.equal(await spend("10.0.0.1", "/health", key), 429, "one visitor is limited");
+  assert.equal((await app.inject({ method: "GET", url: "/health", ip: "10.0.0.2" })).statusCode, 200, "another visitor is not");
+  assert.equal(await spend("10.0.0.3", catalog), 429, "without the key the limit stays");
+});
+
+test("wrong orders are refused before they reach the database", async () => {
+  const app = await buildApp(services);
+  const customer = { name: "Studio Test", email: "studio@example.com", phone: "+49 12345", country: "DE", city: "Berlin", address: "Test 1", postcode: "10115" };
+  const items = [{ productId: "p1", sku: "TEST-1", quantity: 1 }];
+  const send = async (payload: unknown, ip: string) => (await app.inject({ method: "POST", url: "/api/v1/orders", payload, ip })).statusCode;
+  const before = insertedOrders.length;
+  assert.equal(await send({ locale: "en", customer: { ...customer, email: "nonsense" }, items }, "1"), 400);
+  assert.equal(await send({ locale: "xx", customer, items }, "1"), 400);
+  assert.equal(await send({ locale: "en", customer, items: [] }, "1"), 400);
+  assert.equal(await send({ locale: "en", customer, items: [{ ...items[0], quantity: 1.5 }] }, "1"), 400);
+  assert.equal(await send(undefined, "1"), 400);
+  assert.equal(insertedOrders.length, before);
+  assert.equal(await send({ locale: "en", customer: { ...customer, admin: true }, items: [{ ...items[0], quantity: "3" }] }, "1"), 201);
+  const saved = insertedOrders.at(-1) as { customer: Record<string, unknown>; items: Array<{ quantity: unknown }> };
+  assert.equal("admin" in saved.customer, false);
+  assert.equal(saved.items[0]!.quantity, 3);
 });

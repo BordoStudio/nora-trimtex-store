@@ -1,6 +1,6 @@
-import type { FastifyPluginAsync } from "fastify";
+import type { RoutePlugin } from "../http.js";
 
-export function healthRoutes(databaseHealth: () => Promise<void>): FastifyPluginAsync {
+export function healthRoutes(databaseHealth: () => Promise<void>): RoutePlugin {
   return async (app) => {
     app.get("/health", async () => ({ status: "ok", service: "nora-trimtex-api" }));
 

@@ -5,7 +5,7 @@ import type {
   SampleRequestDocument,
   OrderDocument,
 } from "./domain/types.js";
-import type { MongoDatabase } from "./mongo.js";
+import type { Database } from "./database.js";
 
 export type ProductListQuery = {
   locale: Locale;
@@ -37,7 +37,7 @@ export interface OrderRepository {
 }
 
 export type AppServices = {
-  db?: MongoDatabase;
+  db?: Database;
   databaseHealth: () => Promise<void>;
   catalog: CatalogRepository;
   sampleRequests: SampleRequestRepository;

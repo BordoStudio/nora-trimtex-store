@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyPluginAsync, FastifyRequest } from "fastify";
-import type { MongoDatabase } from "../mongo.js";
+import type { Visitor, RoutePlugin } from "../http.js";
+import type { Database } from "../database.js";
 import { hashToken } from "../auth.js";
 import { config } from "../config.js";
 import { sendOwnerNotification } from "../email.js";
@@ -32,12 +32,12 @@ export type GuestMessageRecord = {
 };
 
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/[\r\n\t]/g, " ").trim().slice(0, max) : "";
-const guestIdFrom = (request: FastifyRequest, bodyValue?: unknown) => {
+const guestIdFrom = (request: Visitor, bodyValue?: unknown) => {
   const value = clean(request.headers["x-guest-id"] || bodyValue, 80);
   return /^[A-Za-z0-9_-]{16,80}$/.test(value) ? value : undefined;
 };
 
-async function touchGuest(db: MongoDatabase, request: FastifyRequest, guestId: string, body: { page?: unknown; locale?: unknown; referrer?: unknown }) {
+async function touchGuest(db: Database, request: Visitor, guestId: string, body: { page?: unknown; locale?: unknown; referrer?: unknown }) {
   const now = new Date();
   const page = clean(body.page, 300) || clean(request.headers["x-guest-page"], 300) || undefined;
   const referrer = clean(body.referrer, 500) || clean(request.headers["x-guest-referrer"] || request.headers.referer, 500) || undefined;
@@ -60,7 +60,7 @@ async function touchGuest(db: MongoDatabase, request: FastifyRequest, guestId: s
   );
 }
 
-export function guestRoutes(db: MongoDatabase): FastifyPluginAsync {
+export function guestRoutes(db: Database): RoutePlugin {
   return async (app) => {
     app.post<{ Body: { guestId?: string; page?: string; locale?: string; referrer?: string } }>("/api/v1/guests/session", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
       const guestId = guestIdFrom(request, request.body?.guestId);

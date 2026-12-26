@@ -1,5 +1,5 @@
-import type { FastifyPluginAsync, FastifyRequest } from "fastify";
-import type { MongoDatabase } from "../mongo.js";
+import type { Visitor, RoutePlugin } from "../http.js";
+import type { Database } from "../database.js";
 import { getSessionUser, hashToken } from "../auth.js";
 import { config } from "../config.js";
 
@@ -21,12 +21,12 @@ type CartRecord = {
   updatedAt: Date;
 };
 
-const guestIdFrom = (request: FastifyRequest) => {
+const guestIdFrom = (request: Visitor) => {
   const value = String(request.headers["x-guest-id"] || "");
   return /^[A-Za-z0-9_-]{16,80}$/.test(value) ? value : undefined;
 };
 
-export function cartRoutes(db: MongoDatabase): FastifyPluginAsync {
+export function cartRoutes(db: Database): RoutePlugin {
   return async (app) => {
     app.get("/api/v1/cart", async (request, reply) => {
       const user = await getSessionUser(db, request);

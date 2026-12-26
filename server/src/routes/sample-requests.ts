@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyPluginAsync } from "fastify";
+import type { RoutePlugin } from "../http.js";
 import { locales, type Locale, type SampleRequestDocument } from "../domain/types.js";
 import type { SampleRequestRepository } from "../repositories.js";
 import { sendEmail, sendOwnerNotification } from "../email.js";
@@ -12,7 +12,7 @@ type SampleRequestBody = {
   notes?: string;
 };
 
-export function sampleRequestRoutes(repository: SampleRequestRepository): FastifyPluginAsync {
+export function sampleRequestRoutes(repository: SampleRequestRepository): RoutePlugin {
   return async (app) => {
     app.post<{ Body: SampleRequestBody }>("/api/v1/sample-requests", {
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },

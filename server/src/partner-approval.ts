@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { MongoDatabase } from "./mongo.js";
+import type { Database } from "./database.js";
 import { config } from "./config.js";
 import { hashToken, issueToken, type UserRecord } from "./auth.js";
 import { sendEmail, sendOwnerNotification } from "./email.js";
@@ -18,7 +18,7 @@ type PartnerApprovalTokenRecord = {
 
 const APPROVAL_LIFETIME_MS = 7 * 24 * 60 * 60_000;
 
-export async function sendPartnerApprovalRequest(db: MongoDatabase, user: UserRecord) {
+export async function sendPartnerApprovalRequest(db: Database, user: UserRecord) {
   const now = new Date();
   const token = issueToken();
   const recordId = randomUUID();
@@ -40,18 +40,16 @@ export async function sendPartnerApprovalRequest(db: MongoDatabase, user: UserRe
   return sendOwnerNotification({ ...message, idempotencyKey: `partner-approval-${recordId}` });
 }
 
-export async function approvePartnerByToken(db: MongoDatabase, token: string) {
+export async function approvePartnerByToken(db: Database, token: string) {
   const now = new Date();
   const record = await db.collection<PartnerApprovalTokenRecord>("authTokens").findOneAndUpdate(
     { tokenHash: hashToken(token), purpose: "approve_partner", usedAt: { $exists: false }, expiresAt: { $gt: now } },
     { $set: { usedAt: now } },
-    { returnDocument: "before" },
   );
   if (!record) return null;
   const user = await db.collection<UserRecord>("users").findOneAndUpdate(
     { id: record.userId, role: "partner", status: "pending_approval" },
     { $set: { status: "active", approvedAt: now, approvedBy: "email-link", updatedAt: now } },
-    { returnDocument: "after" },
   );
   if (!user) return null;
   const message = partnerDecisionEmail(user.locale, user.firstName, true, `${config.STOREFRONT_URL}/${user.locale}`);

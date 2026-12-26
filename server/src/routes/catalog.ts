@@ -1,6 +1,6 @@
-import type { FastifyPluginAsync } from "fastify";
+import type { RoutePlugin } from "../http.js";
 import { config } from "../config.js";
-import { publicAssetUrl } from "../storage/r2.js";
+import { publicAssetUrl } from "../storage/public-url.js";
 import { locales, type Locale, type ProductDocument } from "../domain/types.js";
 import type { CatalogRepository } from "../repositories.js";
 
@@ -72,7 +72,7 @@ function serializeProductDetail(product: ProductDocument, locale: Locale, priceT
   };
 }
 
-export function catalogRoutes(repository: CatalogRepository): FastifyPluginAsync {
+export function catalogRoutes(repository: CatalogRepository): RoutePlugin {
   return async (app) => {
     app.get<{ Querystring: ProductQuery }>("/api/v1/catalog/products", {
       schema: {

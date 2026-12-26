@@ -17,13 +17,20 @@
   "r2_buckets": [
     { "binding": "PRODUCT_ASSETS", "bucket_name": "nora-trimtex-assets" }
   ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "nora-trimtex", "database_id": "3a6f2a8f-dfa3-44ed-99dd-e7ac40d2fd81", "migrations_dir": "server/migrations" }
+  ],
   "observability": {
     "enabled": true
   },
-  // The API address (CATALOG_API_URL) is set on the Worker in the dashboard: a deploy must not touch it.
+  // Secrets (INTERNAL_API_KEY, RESEND_API_KEY, PRIVACY_IP_SALT) are set on the Worker, not here.
   "keep_vars": true,
   "vars": {
     "CATALOG_FALLBACK": "true",
+    // Not a real host: image-worker.mjs answers these calls itself.
+    "CATALOG_API_URL": "https://api.noratrim.internal",
+    "NEXT_PUBLIC_API_URL": "https://api.noratrim.internal",
+    "ADMIN_URL": "https://admin.noratrim.com",
     "NEXT_PUBLIC_ASSETS_URL": "https://assets.noratrim.com",
     "NEXT_PUBLIC_SITE_URL": "https://noratrim.com"
   }
