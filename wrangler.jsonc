@@ -34,6 +34,10 @@
     "CATALOG_API_URL": "https://api.noratrim.internal",
     "NEXT_PUBLIC_API_URL": "https://api.noratrim.internal",
     "ADMIN_URL": "https://admin.noratrim.com",
+    // Orders, questions and designer applications. Must be confirmed in Email Routing.
+    "NOTIFICATION_TO_EMAIL": "bordostudio.tex@gmail.com",
+    "NOTIFICATION_COPY_TO_EMAIL": "",
+    "CUSTOMER_EMAIL": "false",
     "NEXT_PUBLIC_ASSETS_URL": "https://assets.noratrim.com",
     "NEXT_PUBLIC_SITE_URL": "https://noratrim.com"
   }
