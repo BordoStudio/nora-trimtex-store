@@ -41,7 +41,8 @@ export function CatalogFilters({ locale, selection, counts, from, to, onToggle }
   const copy = filterCopy[locale];
   const note = useId();
   return <form className="cf-form" onSubmit={(event) => event.preventDefault()}>
-    {groups.map(({ key, title, values }) => <fieldset key={key} className={`cf-facet is-${key}`} data-facet={key}>
+    {/* a group with nothing to offer (tassel size among fringes) is left out */}
+    {groups.filter(({ key }) => selection[key].length > 0 || Object.values(counts[key]).some(Boolean)).map(({ key, title, values }) => <fieldset key={key} className={`cf-facet is-${key}`} data-facet={key}>
       <legend>{copy[title]}</legend>
       {values.map((value) => {
         const chosen = (selection[key] as string[]).includes(value), count = counts[key][value] || 0;

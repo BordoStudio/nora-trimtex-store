@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowUpDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Product } from "@/data/catalog";
 import { categoryIds, type CategoryId } from "@/data/categories";
@@ -9,6 +9,7 @@ import { categorySelection, emptySelection, exactCategory, facetLabel, filterCop
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { CatalogBanner } from "./CatalogBanner";
 import { CatalogFilters, useDraft } from "./CatalogFilters";
+import { DesignerPriceLink } from "./DesignerPriceLink";
 import { ProductCard } from "./ProductCard";
 import { SampleCatalogCard } from "./SampleCatalogCard";
 
@@ -120,19 +121,21 @@ export function CatalogClient({ locale, products, intros, hasDesignerAccess = fa
     <section className={`catalog-page is-live${isSamples ? " samples-page" : ""}`}>
       <div className="catalog-toolbar">
         <label className="search-field"><Search size={18} /><input ref={search} value={query.draft} aria-label={t.catalog.search} onChange={(event) => query.setDraft(event.target.value)} placeholder={isSamples ? sampleCopy[locale].search : t.catalog.search} /></label>
-        <label className="sort-field"><SlidersHorizontal size={17} /><span>{t.catalog.sort}</span><select value={selection.sort} onChange={(event) => { const sort = event.target.value as SortId; change((current) => ({ ...current, sort })); toList(); }}>
+        <div className="cf-bar">
+          <button type="button" className="cf-open" aria-haspopup="dialog" onClick={openSheet}><SlidersHorizontal size={18} />{copy.filters}{chosen.length > 0 && <b>{chosen.length}</b>}</button>
+          <label className="sort-field"><ArrowUpDown size={17} /><span>{t.catalog.sort}</span><select value={selection.sort} onChange={(event) => { const sort = event.target.value as SortId; change((current) => ({ ...current, sort })); toList(); }}>
           <option value="catalog">{t.catalog.catalogOrder}</option><option value="price-asc">{copy.asc}</option><option value="price-desc">{copy.desc}</option><option value="sku">{t.catalog.sku}</option>
         </select></label>
+        </div>
       </div>
       <div className="lv-types" ref={types} role="group" aria-label={t.nav.catalog}>{(["all", ...categoryIds] as const).map((id) => <button key={id} type="button" aria-pressed={id === "all" ? everything : category === id} onClick={() => change((current) => ({ ...current, types: [], sizes: [], ...(id === "all" ? {} : categorySelection(id)) }))}><img src={`/brand/home/thumb-${id}.webp`} alt="" width={240} height={240} loading="lazy" /><span>{id === "all" ? t.catalog.all : t.categories[id]}</span></button>)}</div>
-      <button type="button" className="cf-open" aria-haspopup="dialog" onClick={openSheet}><SlidersHorizontal size={18} />{copy.filters}{chosen.length > 0 && <b>{chosen.length}</b>}</button>
       <div className="cf-layout" ref={list}>
         <aside className="cf-side" aria-label={copy.filters}>{form}</aside>
         <div className="cf-list">
           {isSamples && <div className="sample-catalog-tabs" aria-label={t.categories.samples}>
             {(["all", "books", "cards"] as const).map((id) => <button key={id} className={sampleType === id ? "active" : ""} onClick={() => setSampleType(id)}>{sampleCopy[locale][id]}</button>)}
           </div>}
-          <div className="result-count" role="status" aria-live="polite"><span>{listed.length} {isSamples ? sampleCopy[locale].results : t.catalog.results}</span></div>
+          <div className="cf-head"><div className="result-count" role="status" aria-live="polite"><span>{listed.length} {isSamples ? sampleCopy[locale].results : t.catalog.results}</span></div><p>{copy.stockNote}</p><DesignerPriceLink locale={locale} hasAccess={hasDesignerAccess} /></div>
           {chosen.length > 0 && <div className="cf-chips" ref={chips} role="group" aria-label={copy.chosen}>
             {chosen.map((item, index) => <button key={item.id} type="button" className="cf-chip" aria-label={`${copy.remove}: ${item.label}`} onClick={() => removeChip(index)}>{item.label}<X size={15} aria-hidden="true" /></button>)}
             <button type="button" className="cf-reset" onClick={() => { reset(); search.current?.focus({ preventScroll: true }); }}>{copy.reset}</button>
@@ -140,7 +143,7 @@ export function CatalogClient({ locale, products, intros, hasDesignerAccess = fa
           {listed.length === 0 && <div className="catalog-empty"><h2>{copy.emptyTitle}</h2><p>{copy.emptyBody}</p><button type="button" className="button outline" onClick={reset}>{copy.reset}</button></div>}
           {isSamples
             ? <div className="sample-catalog-grid">{listed.slice(0, visibleCount).map((product) => <SampleCatalogCard key={product.id} product={product} locale={locale} hasDesignerAccess={hasDesignerAccess} />)}</div>
-            : <div className="product-grid">{listed.slice(0, visibleCount).map((product) => { const shown = inColour(product, selection.colours); return <ProductCard key={`${product.id}-${shown.variantId || ""}`} product={shown.product} variantId={shown.variantId} oneColour={selection.colours.length > 0} locale={locale} hasDesignerAccess={hasDesignerAccess} />; })}</div>}
+            : <div className="product-grid">{listed.slice(0, visibleCount).map((product) => { const shown = inColour(product, selection.colours); return <ProductCard key={`${product.id}-${shown.variantId || ""}`} product={shown.product} variantId={shown.variantId} oneColour={selection.colours.length > 0} locale={locale} />; })}</div>}
           {visibleCount < listed.length && <div className="center"><button type="button" className="button outline" onClick={() => setMore({ address, count: visibleCount + pageSize })}>{t.catalog.loadMore}</button></div>}
         </div>
       </div>

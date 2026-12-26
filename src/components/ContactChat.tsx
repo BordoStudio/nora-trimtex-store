@@ -45,6 +45,7 @@ export function ContactChat({ locale }: { locale: Locale }) {
   const overGoods = /\/(catalog|product)(\/|$)/.test(pathname);
   const [scrolled, setScrolled] = useState(false);
   const [away, setAway] = useState(false);
+  const [asked, setAsked] = useState(false); // on goods the button waits until the reader turns back up
   useEffect(() => {
     let last = window.scrollY;
     const onScroll = () => {
@@ -52,6 +53,7 @@ export function ContactChat({ locale }: { locale: Locale }) {
       setScrolled(y > 160);
       if (Math.abs(y - last) < 8) return;
       setAway(y > last && y > 160);
+      setAsked(y < last);
       last = y;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -83,7 +85,7 @@ export function ContactChat({ locale }: { locale: Locale }) {
     setOpen((value) => !value);
   };
 
-  return <div className={`contact-chat${open ? " is-open" : ""}${!open && (scrolled || overGoods) ? " is-small" : ""}${!open && (away || /\/account(\/|$)/.test(pathname)) ? " is-away" : ""}`}>
+  return <div className={`contact-chat${open ? " is-open" : ""}${!open && (scrolled || overGoods) ? " is-small" : ""}${!open && (away || (overGoods && !asked) || /\/account(\/|$)/.test(pathname)) ? " is-away" : ""}`}>
     {open && <div className="chat-panel" ref={dialog} role="dialog" aria-modal="false" aria-label={t.title}>
       <header><strong>{t.title}</strong><button type="button" onClick={() => setOpen(false)} aria-label={t.close}><X /></button></header>
       <div className="chat-body">

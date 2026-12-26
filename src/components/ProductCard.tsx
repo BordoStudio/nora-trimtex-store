@@ -3,7 +3,6 @@
 import { usd } from "@/lib/money";
 import Image from "next/image";
 import { CartAddIcon } from "@/components/CartAddIcon";
-import { DesignerPriceLink } from "@/components/DesignerPriceLink";
 import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useDispatch } from "react-redux";
@@ -11,12 +10,11 @@ import type { Product } from "@/data/catalog";
 import { formatColourways, getDictionary, type Locale } from "@/lib/i18n";
 import { ImageZoomButton, ImageZoomViewer, zoomLabels } from "@/components/ImageZoomViewer";
 import { cardName } from "@/lib/product-name";
-import { openContactChat } from "@/lib/contact-chat";
 import { addSample } from "@/store/cartSlice";
 import { flyToCart } from "@/lib/flyToCart";
 import { notifyCartAddition } from "@/lib/cart-notifications";
 
-export function ProductCard({ product, locale, hasDesignerAccess = false, variantId, oneColour = false }: { product: Product; locale: Locale; hasDesignerAccess?: boolean; variantId?: string; /** The list is filtered by colour: do not play the others. */ oneColour?: boolean }) {
+export function ProductCard({ product, locale, variantId, oneColour = false }: { product: Product; locale: Locale; variantId?: string; /** The list is filtered by colour: do not play the others. */ oneColour?: boolean }) {
   const t = getDictionary(locale);
   const dispatch = useDispatch();
   const [zoomed, setZoomed] = useState(false);
@@ -29,6 +27,8 @@ export function ProductCard({ product, locale, hasDesignerAccess = false, varian
   const count = colours.length;
   const name = cardName(product.name, product.sku, t.categories[product.categoryId]);
   const href = `/${locale}/product/${product.slug}${variantId ? `?variant=${encodeURIComponent(variantId)}` : ""}`;
+  /* "Confirm availability" is true of almost every article: the list says it once, a card only speaks up when stock is known. */
+  const stock = product.availability === "on_request" ? "" : `${product.availability === "in_stock" ? t.product.inStock : product.availability === "low_stock" ? t.product.lowStock : t.product.preorder}${product.availableQuantity !== undefined ? ` ${product.availableQuantity}` : ""}`;
   const hasColours = product.variantCount > 1 && !oneColour;
 
   /* Colours play through on hover; on touch screens, while the card crosses the middle of the screen. */
@@ -87,19 +87,13 @@ export function ProductCard({ product, locale, hasDesignerAccess = false, varian
         {product.isNew && <span className="new-badge">{t.product.new}</span>}
       </div>
       <div className="product-meta">
-      <div><small>{t.categories[product.categoryId]}</small><h3>{product.sku}</h3></div>
-      <span>{formatColourways(locale, product.variantCount)}</span>
+        <small>{name || t.categories[product.categoryId]}</small>
+        <h3>{product.sku}</h3>
+        <span>{formatColourways(locale, product.variantCount)}{stock && <> · <b className={`product-stock is-${product.availability}`}>{stock}</b></>}</span>
       </div>
-      {name && <span className="original-name">{name}</span>}
     </Link>
-    <div className="product-card-commerce">
-      {product.availability === "on_request"
-        ? <button type="button" className="product-stock availability-chat-button is-on_request" onClick={() => openContactChat(product.sku)}>{t.product.availabilityOnRequest}</button>
-        : <Link className={`product-stock is-${product.availability}`} href={href}>{product.availability === "in_stock" ? t.product.inStock : product.availability === "low_stock" ? t.product.lowStock : t.product.preorder}{product.availableQuantity !== undefined ? ` · ${product.availableQuantity}` : ""}</Link>}
-      {!product.tradePriceHidden && <Link className="product-price" href={href}>{product.priceUsd !== undefined ? `${usd(product.priceUsd)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(product.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</Link>}
-    </div>
     <div className="product-card-footer">
-      <DesignerPriceLink locale={locale} slug={product.slug} hasAccess={hasDesignerAccess} />
+      {!product.tradePriceHidden && <Link className="product-price" href={href}>{product.priceUsd !== undefined ? `${usd(product.priceUsd)} / ${["tassels-large", "tassels-small", "holdbacks", "home", "samples"].includes(product.categoryId) ? t.product.each : t.product.meter}` : t.product.priceOnRequest}</Link>}
       <button type="button" className={`card-add-button${added ? " is-added" : ""}`} onClick={add} aria-label={added ? t.product.added : t.product.add} aria-live="polite">
         <CartAddIcon added={added} />
       </button>

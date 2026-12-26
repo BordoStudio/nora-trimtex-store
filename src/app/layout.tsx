@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./living.css";
+import "./store.css";
 import { siteUrl } from "@/lib/site";
 import { ScrollRestoration } from "@/components/ScrollRestoration";
 

@@ -75,6 +75,15 @@ const facetValues = (product: Product, key: FacetKey): string[] => {
   return Object.keys(product.colours || {});
 };
 
+const showcaseOrder: CategoryId[] = ["tassels-large", "tassel-trim", "holdbacks", "decorative-tapes", "tassels-small", "fringe"];
+/** The untouched catalogue opens with two priced articles of each main kind, the ones with most colours; the original order follows. */
+function withShowcase(products: Product[]): Product[] {
+  const best = showcaseOrder.map((id) => products.filter((product) => product.categoryId === id && product.priceUsd !== undefined).sort((a, b) => b.variantCount - a.variantCount).slice(0, 2));
+  const lead = [0, 1].flatMap((round) => best.flatMap((list) => list[round] ?? []));
+  const shown = new Set(lead);
+  return [...lead, ...products.filter((product) => !shown.has(product))];
+}
+
 export type FilterResult = { products: Product[]; counts: Record<FacetKey, Record<string, number>> };
 
 export function filterProducts(products: Product[], selection: Selection): FilterResult {
@@ -101,7 +110,7 @@ export function filterProducts(products: Product[], selection: Selection): Filte
     if (a.priceUsd === undefined || b.priceUsd === undefined) return Number(a.priceUsd === undefined) - Number(b.priceUsd === undefined);
     return sort === "price-asc" ? a.priceUsd - b.priceUsd : b.priceUsd - a.priceUsd;
   });
-  return { products: found, counts };
+  return { products: sort === "catalog" && !words.length && !from && !to && keys.every((key) => !selection[key].length) ? withShowcase(found) : found, counts };
 }
 
 /**
@@ -150,10 +159,10 @@ const colourNames: Record<Locale, Record<ColourId, string>> = {
 };
 
 export const filterCopy = {
-  ru: { filters: "Фильтры", type: "Тип фурнитуры", size: "Размер кисти", colour: "Цвет", price: "Цена, $", priceWord: "Цена", from: "от", to: "до", large: "Большая", small: "Маленькая", tassels: "Кисти", asc: "Сначала дешевле", desc: "Сначала дороже", reset: "Сбросить всё", clear: "Сбросить", remove: "Убрать фильтр", chosen: "Выбрано", close: "Закрыть", show: "Показать", nothing: "Ничего нет", priceNote: "Товары с ценой по запросу скрыты.", emptyTitle: "Ничего не нашлось", emptyBody: "Такого сочетания в каталоге нет. Уберите один из фильтров или сбросьте всё." },
-  uk: { filters: "Фільтри", type: "Тип фурнітури", size: "Розмір китиці", colour: "Колір", price: "Ціна, $", priceWord: "Ціна", from: "від", to: "до", large: "Велика", small: "Мала", tassels: "Китиці", asc: "Спочатку дешевші", desc: "Спочатку дорожчі", reset: "Скинути все", clear: "Скинути", remove: "Прибрати фільтр", chosen: "Вибрано", close: "Закрити", show: "Показати", nothing: "Нічого немає", priceNote: "Товари з ціною за запитом приховано.", emptyTitle: "Нічого не знайдено", emptyBody: "Такого поєднання в каталозі немає. Приберіть один із фільтрів або скиньте все." },
-  de: { filters: "Filter", type: "Produktart", size: "Quastengröße", colour: "Farbe", price: "Preis, $", priceWord: "Preis", from: "von", to: "bis", large: "Groß", small: "Klein", tassels: "Quasten", asc: "Günstigste zuerst", desc: "Teuerste zuerst", reset: "Alles zurücksetzen", clear: "Zurücksetzen", remove: "Filter entfernen", chosen: "Ausgewählt", close: "Schließen", show: "Anzeigen", nothing: "Keine Treffer", priceNote: "Artikel mit Preis auf Anfrage sind ausgeblendet.", emptyTitle: "Nichts gefunden", emptyBody: "Diese Kombination gibt es im Katalog nicht. Entfernen Sie einen Filter oder setzen Sie alles zurück." },
-  en: { filters: "Filters", type: "Trimming type", size: "Tassel size", colour: "Colour", price: "Price, $", priceWord: "Price", from: "from", to: "to", large: "Large", small: "Small", tassels: "Tassels", asc: "Price: low to high", desc: "Price: high to low", reset: "Reset all", clear: "Reset", remove: "Remove filter", chosen: "Selected", close: "Close", show: "Show", nothing: "No matches", priceNote: "Items priced on request are hidden.", emptyTitle: "Nothing found", emptyBody: "The catalogue has no such combination. Remove one of the filters or reset them all." },
+  ru: { filters: "Фильтры", type: "Тип фурнитуры", size: "Размер кисти", colour: "Цвет", price: "Цена, $", priceWord: "Цена", from: "от", to: "до", large: "Большая", small: "Маленькая", tassels: "Кисти", asc: "Сначала дешевле", desc: "Сначала дороже", reset: "Сбросить всё", clear: "Сбросить", remove: "Убрать фильтр", chosen: "Выбрано", close: "Закрыть", show: "Показать", nothing: "Ничего нет", stockNote: "Наличие подтверждаем при заказе", priceNote: "Товары с ценой по запросу скрыты.", emptyTitle: "Ничего не нашлось", emptyBody: "Такого сочетания в каталоге нет. Уберите один из фильтров или сбросьте всё." },
+  uk: { filters: "Фільтри", type: "Тип фурнітури", size: "Розмір китиці", colour: "Колір", price: "Ціна, $", priceWord: "Ціна", from: "від", to: "до", large: "Велика", small: "Мала", tassels: "Китиці", asc: "Спочатку дешевші", desc: "Спочатку дорожчі", reset: "Скинути все", clear: "Скинути", remove: "Прибрати фільтр", chosen: "Вибрано", close: "Закрити", show: "Показати", nothing: "Нічого немає", stockNote: "Наявність підтверджуємо під час замовлення", priceNote: "Товари з ціною за запитом приховано.", emptyTitle: "Нічого не знайдено", emptyBody: "Такого поєднання в каталозі немає. Приберіть один із фільтрів або скиньте все." },
+  de: { filters: "Filter", type: "Produktart", size: "Quastengröße", colour: "Farbe", price: "Preis, $", priceWord: "Preis", from: "von", to: "bis", large: "Groß", small: "Klein", tassels: "Quasten", asc: "Günstigste zuerst", desc: "Teuerste zuerst", reset: "Alles zurücksetzen", clear: "Zurücksetzen", remove: "Filter entfernen", chosen: "Ausgewählt", close: "Schließen", show: "Anzeigen", nothing: "Keine Treffer", stockNote: "Verfügbarkeit bestätigen wir bei der Bestellung", priceNote: "Artikel mit Preis auf Anfrage sind ausgeblendet.", emptyTitle: "Nichts gefunden", emptyBody: "Diese Kombination gibt es im Katalog nicht. Entfernen Sie einen Filter oder setzen Sie alles zurück." },
+  en: { filters: "Filters", type: "Trimming type", size: "Tassel size", colour: "Colour", price: "Price, $", priceWord: "Price", from: "from", to: "to", large: "Large", small: "Small", tassels: "Tassels", asc: "Price: low to high", desc: "Price: high to low", reset: "Reset all", clear: "Reset", remove: "Remove filter", chosen: "Selected", close: "Close", show: "Show", nothing: "No matches", stockNote: "Availability is confirmed with your order", priceNote: "Items priced on request are hidden.", emptyTitle: "Nothing found", emptyBody: "The catalogue has no such combination. Remove one of the filters or reset them all." },
 } satisfies Record<Locale, Record<string, string>>;
 
 export function facetLabel(locale: Locale, key: FacetKey, value: string): string {

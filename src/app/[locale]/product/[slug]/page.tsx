@@ -136,6 +136,6 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       ? <SampleCatalogDetail product={product} locale={locale} pages={samplePages} hasDesignerAccess={pricing.hasAccess} />
       : <ProductDetailClient product={product} locale={locale} categoryName={t.categories[product.categoryId]} copy={copy} initialVariantId={initialVariantId} hasDesignerAccess={pricing.hasAccess} />}
   </div>
-    {product.categoryId !== "samples" && related.length > 0 && <section className="lv-related"><LivingScene layers={[{ src: "/brand/home/drape-ochre-1920.webp", motion: "drape", relief: "/brand/home/relief-drape.webp" }]} /><h2>{copy.more}</h2><div className="lv-rail">{related.map((item) => <ProductCard key={item.id} product={item} locale={locale} hasDesignerAccess={pricing.hasAccess} />)}</div></section>}
+    {product.categoryId !== "samples" && related.length > 0 && <section className="lv-related"><LivingScene layers={[{ src: "/brand/home/drape-ochre-1920.webp", motion: "drape", relief: "/brand/home/relief-drape.webp" }]} /><h2>{copy.more}</h2><div className="lv-rail">{related.map((item) => <ProductCard key={item.id} product={item} locale={locale} />)}</div></section>}
   </>;
 }
