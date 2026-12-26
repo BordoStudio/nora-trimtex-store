@@ -7,12 +7,12 @@ takes 1200 requests per 5 minutes, and the site's deploys need some of them. Mai
 Run it again to go on after a stop, or after an import. A photo without a copy still works: the worker
 sends the original. The originals are only read. Needs Pillow and a signed-in wrangler.
 """
-import concurrent.futures as cf, io, json, re, subprocess, sys, time, urllib.request
+import concurrent.futures as cf, io, json, re, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 from PIL import Image
 
 HOST = "https://assets.noratrim.com/"
-API = "https://nora-trimtex-api.onrender.com/api/v1/catalog/products?locale=ru&limit=100&page="
+API = "https://nora-trimtex-api.onrender.com/api/v1/catalog/products"
 WIDTHS = (200, 640, 1280)
 PORTION, PAUSE = 900, 300
 out = Path(sys.argv[1]).expanduser(); out.mkdir(parents=True, exist_ok=True)
@@ -52,14 +52,19 @@ def make(key):
     return key
 
 
-found, main = set(), set()
+found, main, slugs = set(), set(), []
 for name in data.glob("catalog.*.json"): keys_in(json.loads(name.read_text()), found)
 page = 1
 while True:
-    answer = json.loads(get(API + str(page))); keys_in(answer["data"], main)
+    answer = json.loads(get(f"{API}?locale=ru&limit=100&page={page}")); keys_in(answer["data"], main)
+    slugs += [product["slug"] for product in answer["data"]]
     if page >= answer["pagination"]["pages"]: break
     page += 1
 found |= main
+# The list has only the main photo; colours of newly imported products are in the product itself.
+for slug in slugs:
+    keys_in(json.loads(get(f"{API}/{urllib.parse.quote(slug)}?locale=ru")), found)
+    time.sleep(0.6)  # the API allows 120 requests a minute
 done = set(done_file.read_text().split("\n")) if done_file.exists() else set()
 todo = sorted(found - done, key=lambda key: (key not in main, key)); print("photos", len(found), "to do", len(todo), flush=True)
 failed = []

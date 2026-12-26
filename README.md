@@ -132,6 +132,8 @@ R2_UPLOAD_TOKEN=temporary-token \
 node scripts/upload-r2-assets.mjs
 ```
 
+The API runs on Render and was not updated by a push to `main` (checked 26 December 2026): after changing `server/`, deploy it in the Render dashboard. `INTERNAL_API_KEY` must be the same on the Worker and on the API: with it the request limits count each visitor, without it the whole shop shares one limit.
+
 The API address is a variable of the `nora-trimtex` Worker, `CATALOG_API_URL`, set in the Cloudflare dashboard. `keep_vars` in `wrangler.jsonc` makes deploys leave it alone. Without it the storefront shows the bundled catalogue, and sign-in and orders do not work.
 
 Before connecting the final Cloudflare domain, rebuild with final `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_ASSETS_URL` values so canonical URLs, hreflang, sitemap, structured data and image hosts are correct.
