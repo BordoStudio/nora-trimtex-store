@@ -1,18 +1,18 @@
 """Smaller WebP copies of the product photos (200, 640 and 1280 px wide) for image-worker.mjs.
 
-  python scripts/make-image-sizes.py WORK_DIR     # WORK_DIR outside iCloud; about 1 GB
+  CATALOG_API_URL=… python scripts/make-image-sizes.py WORK_DIR     # address: the Worker's variable; WORK_DIR outside iCloud; about 1 GB
 
 Makes the copies in WORK_DIR, then uploads them with `wrangler r2 bulk put` in portions: Cloudflare's API
 takes 1200 requests per 5 minutes, and the site's deploys need some of them. Main photos go first.
 Run it again to go on after a stop, or after an import. A photo without a copy still works: the worker
 sends the original. The originals are only read. Needs Pillow and a signed-in wrangler.
 """
-import concurrent.futures as cf, io, json, re, subprocess, sys, time, urllib.parse, urllib.request
+import concurrent.futures as cf, io, json, os, re, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 from PIL import Image
 
 HOST = "https://assets.noratrim.com/"
-API = "https://nora-trimtex-api.onrender.com/api/v1/catalog/products"
+API = os.environ["CATALOG_API_URL"].rstrip("/") + "/api/v1/catalog/products"
 WIDTHS = (200, 640, 1280)
 PORTION, PAUSE = 900, 300
 out = Path(sys.argv[1]).expanduser(); out.mkdir(parents=True, exist_ok=True)

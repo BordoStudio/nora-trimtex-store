@@ -132,7 +132,7 @@ R2_UPLOAD_TOKEN=temporary-token \
 node scripts/upload-r2-assets.mjs
 ```
 
-The API runs on Render and was not updated by a push to `main` (checked 26 December 2026): after changing `server/`, deploy it in the Render dashboard. `INTERNAL_API_KEY` must be the same on the Worker and on the API: with it the request limits count each visitor, without it the whole shop shares one limit.
+`INTERNAL_API_KEY` must be the same on the Worker and on the API. The Worker passes the visitor's address to the API, so the request limits count each visitor.
 
 The API address is a variable of the `nora-trimtex` Worker, `CATALOG_API_URL`, set in the Cloudflare dashboard. `keep_vars` in `wrangler.jsonc` makes deploys leave it alone. Without it the storefront shows the bundled catalogue, and sign-in and orders do not work.
 
@@ -159,4 +159,4 @@ Set `NEXT_PUBLIC_SITE_URL` to the final domain before the production build so ca
 
 ### Product photo sizes
 
-Pages ask for `/img/<200|640|1280>/products/…`. `image-worker.mjs` answers with the WebP copy from R2 (`sized/<width>/…`) or, if there is none, with the original. After a large import make the missing copies: `python scripts/make-image-sizes.py ~/claude-worktrees/nora-images`. Keep `made.txt` and `sent.txt` in that folder: with them the script handles only new photos (about 10 minutes), without them all of them (about two hours). Cloudflare Images is not connected: it charges above 5000 variants a month.
+Pages ask for `/img/<200|640|1280>/products/…`. `image-worker.mjs` answers with the WebP copy from R2 (`sized/<width>/…`) or, if there is none, with the original. After a large import make the missing copies: `CATALOG_API_URL=<the Worker's value> python scripts/make-image-sizes.py ~/claude-worktrees/nora-images`. Keep `made.txt` and `sent.txt` in that folder: with them the script handles only new photos (about 10 minutes), without them all of them (about two hours). Cloudflare Images is not connected: it charges above 5000 variants a month.
