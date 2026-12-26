@@ -44,6 +44,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!isLocale(locale)) notFound();
   const pricing = await getPartnerPricingContext();
   return <>
+    {["prata", "onest"].map((font) => { const set = locale === "ru" || locale === "uk" ? "cyrillic" : "latin"; return <link key={font} rel="preload" href={`/fonts/${font}-${set}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />; })}
     <link rel="preload" href="/fonts/libre-bodoni-regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
     <DocumentLanguage locale={locale} />
     <Providers priceTier={pricing.priceTier}><a className="skip-link" href="#main-content">{{ru:"К содержимому",uk:"До вмісту",en:"Skip to content",de:"Zum Inhalt"}[locale]}</a><Header locale={locale} /><main id="main-content" tabIndex={-1}>{children}</main><StoreFooter locale={locale} /><CartDrawer locale={locale} /><ContactChat locale={locale} /></Providers>

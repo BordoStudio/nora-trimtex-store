@@ -19,7 +19,7 @@
 .nh-types h2,.nh-process h2,.nh-trade h2,.nh-faq h2 { margin:0; font:400 clamp(36px,4.4vw,68px)/1.06 var(--serif); letter-spacing:-.03em; text-wrap:balance; }
 .nh-types h2 { padding:0 calc(5vw - 18px); margin-bottom:48px; }
 .nh-mosaic { display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:calc((100vw - 72px)/4); gap:12px; grid-auto-flow:dense; }
-.nh-tile { position:relative; overflow:hidden; border-radius:14px; background:#2a1c15; color:#fff6e8; }
+.nh-tile { position:relative; overflow:hidden; border-radius:var(--radius-m); background:#2a1c15; color:#fff6e8; }
 .nh-tile.is-tall { grid-row:span 2; }
 .nh-tile.is-wide { grid-column:span 2; }
 .nh-tile img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform 1.1s cubic-bezier(.22,.8,.22,1); }
@@ -47,7 +47,7 @@
 @media(max-width:1279px) { .nh-colours ul { padding:0 14px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }.nh-colours ul::-webkit-scrollbar { display:none; }.nh-colours li { min-width:88px; } }
 
 .nh-process { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:7vw; padding:120px 5vw 120px 18px; }
-.nh-process-image { position:relative; overflow:hidden; border-radius:14px; aspect-ratio:4/5; }
+.nh-process-image { position:relative; overflow:hidden; border-radius:var(--radius-m); aspect-ratio:4/5; }
 .nh-process-copy > p { max-width:480px; margin:24px 0 40px; font-size:17px; line-height:1.6; }
 .nh-process ol { margin:0; padding:0; list-style:none; counter-reset:step; }
 .nh-process li { position:relative; padding:24px 0 24px 64px; border-top:1px solid var(--line); counter-increment:step; }
@@ -55,7 +55,7 @@
 .nh-process h3 { margin:0 0 6px; font:400 24px/1.2 var(--serif); }
 .nh-process li p { margin:0; font-size:15px; line-height:1.6; }
 
-.nh-goods { position:absolute; z-index:1; right:18px; bottom:18px; display:inline-flex; align-items:center; min-height:44px; padding:0 18px; border-radius:999px; background:rgba(255,246,232,.94); color:#33211a; font-size:14px; transition:background .25s; }
+.nh-goods { position:absolute; z-index:1; right:18px; bottom:18px; display:inline-flex; align-items:center; min-height:44px; padding:0 18px; border-radius:var(--radius-control); background:rgba(255,246,232,.94); color:#33211a; font-size:14px; transition:background .25s; }
 .nh-goods:hover { background:#fff; }
 .nh-trade > .nh-goods { right:auto; left:max(18px,5vw); bottom:26px; }
 .nh-trade { position:relative; isolation:isolate; overflow:hidden; min-height:min(74vw,1080px); padding:min(9vw,130px) 5vw; background:#0d2a2e; color:#fff6e8; }
