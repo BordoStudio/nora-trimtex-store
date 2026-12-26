@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Database } from "./database.js";
 import { config } from "./config.js";
 import { hashToken, issueToken, type UserRecord } from "./auth.js";
-import { sendEmail, sendOwnerNotification } from "./email.js";
+import { sendCustomerEmail, sendOwnerNotification } from "./email.js";
 import { partnerApprovalRequestEmail, partnerDecisionEmail } from "./email-templates.js";
 
 type PartnerApprovalTokenRecord = {
@@ -36,7 +36,7 @@ export async function sendPartnerApprovalRequest(db: Database, user: UserRecord)
     createdAt: now,
   });
   const approvalUrl = `${config.ADMIN_URL.replace(/\/$/, "")}/approve#token=${encodeURIComponent(token)}`;
-  const message = partnerApprovalRequestEmail(user, approvalUrl);
+  const message = partnerApprovalRequestEmail(user, approvalUrl, Boolean(user.emailVerifiedAt));
   return sendOwnerNotification({ ...message });
 }
 
@@ -53,6 +53,6 @@ export async function approvePartnerByToken(db: Database, token: string) {
   );
   if (!user) return null;
   const message = partnerDecisionEmail(user.locale, user.firstName, true, `${config.STOREFRONT_URL}/${user.locale}`);
-  await sendEmail({ to: user.email, ...message }).catch(() => false);
+  await sendCustomerEmail({ to: user.email, ...message }).catch(() => false);
   return user;
 }

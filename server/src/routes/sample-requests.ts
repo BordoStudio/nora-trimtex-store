@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { RoutePlugin } from "../http.js";
 import { locales, type Locale, type SampleRequestDocument } from "../domain/types.js";
 import type { SampleRequestRepository } from "../repositories.js";
-import { sendEmail, sendOwnerNotification } from "../email.js";
+import { sendCustomerEmail, sendOwnerNotification } from "../email.js";
 import { sampleConfirmationEmail } from "../email-templates.js";
 
 type SampleRequestBody = {
@@ -87,7 +87,7 @@ export function sampleRequestRoutes(repository: SampleRequestRepository): RouteP
       );
       const results = await Promise.allSettled([
         sendOwnerNotification({ subject: `[Nora TrimTex] New sample request ${requestNumber}`, text: ownerText, replyTo: request.body.customer.email }),
-        sendEmail({ to: request.body.customer.email, ...customerMessage }),
+        sendCustomerEmail({ to: request.body.customer.email, ...customerMessage }),
       ]);
       results.forEach((result, index) => { if (result.status === "rejected") request.log.error(result.reason, index === 0 ? "Owner sample notification failed" : "Customer sample confirmation failed"); });
       return reply.code(201).send({ data: { requestNumber, status: document.status } });

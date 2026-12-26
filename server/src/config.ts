@@ -9,6 +9,8 @@ function read(env: Env) {
   return {
     ASSETS_PUBLIC_URL: text(env, "NEXT_PUBLIC_ASSETS_URL") ?? "http://localhost:4000",
     INTERNAL_API_KEY: text(env, "INTERNAL_API_KEY"),
+    /** Cloudflare's free plan delivers only to the owner's confirmed addresses. "true" once customers can get letters. */
+    CUSTOMER_EMAIL: text(env, "CUSTOMER_EMAIL") === "true",
     EMAIL: env.EMAIL as Mailer | undefined,
     NOTIFICATION_FROM_EMAIL: text(env, "NOTIFICATION_FROM_EMAIL") ?? "info@noratrim.com",
     NOTIFICATION_TO_EMAIL: text(env, "NOTIFICATION_TO_EMAIL") ?? "bordostudio.tex@gmail.com",

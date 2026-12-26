@@ -71,9 +71,9 @@ export function partnerDecisionEmail(locale: Locale, name: string, approved: boo
     : { subject: t.rejectedSubject, ...brandEmail({ preheader: t.rejectedBody, eyebrow: "PARTNER", title: t.rejectedTitle, greeting: t.hello(name), paragraphs: [t.rejectedBody] }) };
 }
 
-export function partnerApprovalRequestEmail(user: { firstName: string; lastName: string; email: string }, approvalUrl: string): MailContent {
+export function partnerApprovalRequestEmail(user: { firstName: string; lastName: string; email: string }, approvalUrl: string, emailConfirmed = true): MailContent {
   const fullName = `${user.firstName} ${user.lastName}`.trim();
-  const preheader = `${fullName} подтвердил email и ожидает доступа к ценам для дизайнеров.`;
+  const preheader = emailConfirmed ? `${fullName} подтвердил email и ожидает доступа к ценам для дизайнеров.` : `${fullName} просит доступ к ценам для дизайнеров. Email кодом не проверялся: убедитесь, что адрес действительно принадлежит этому человеку.`;
   return {
     subject: `[Nora TrimTex] Подтвердить доступ дизайнеру — ${fullName}`,
     ...brandEmail({
@@ -82,7 +82,7 @@ export function partnerApprovalRequestEmail(user: { firstName: string; lastName:
       title: "Новая заявка дизайнера",
       greeting: "Здравствуйте!",
       paragraphs: [
-        `${fullName} подтвердил email и ожидает доступа к ценам для дизайнеров.`,
+        preheader,
         "Нажмите кнопку ниже, чтобы сразу выдать доступ. Вход в админку не потребуется. Ссылка одноразовая и действует 7 дней.",
       ],
       details: [{ label: "Имя", value: fullName }, { label: "Email", value: user.email }],

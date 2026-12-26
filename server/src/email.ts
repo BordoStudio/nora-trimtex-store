@@ -11,6 +11,9 @@ export async function sendEmail(message: EmailMessage) {
   return true;
 }
 
+/** False when letters to customers are switched off. */
+export const sendCustomerEmail = async (message: EmailMessage) => config.CUSTOMER_EMAIL && sendEmail(message);
+
 export async function sendOwnerNotification(notification: Notification) {
   const recipients = [...new Set([config.NOTIFICATION_TO_EMAIL, config.NOTIFICATION_COPY_TO_EMAIL].filter(Boolean))];
   const results = await Promise.allSettled(recipients.map((to) => sendEmail({ ...notification, to })));

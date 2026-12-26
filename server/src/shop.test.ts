@@ -17,6 +17,7 @@ const customer = { name: "Studio Test", phone: "+49 12345", country: "DE", city:
 async function shop() {
   const d1 = testDatabase(), db = new Database(d1), app = await buildApp(createServices(db), databaseLimiter(d1));
   const letters: Array<{ to: string; subject: string; text: string }> = [];
+  config.CUSTOMER_EMAIL = true;
   config.EMAIL = { send: async (message) => { letters.push(message); } };
   const now = new Date();
   await db.collection("users").insertOne({ id: "admin", email: "admin@example.com", passwordHash: await hashPassword("admin-password"), role: "admin", status: "active", firstName: "A", lastName: "B", locale: "ru", partnerDiscountPercent: 0, createdAt: now, updatedAt: now });
@@ -128,4 +129,23 @@ test("sign-in attempts are limited for one visitor across all instances", async 
   for (let index = 0; index < 11; index += 1) last = (await attempt("10.0.0.9")).status;
   assert.equal(last, 429);
   assert.equal((await attempt("10.0.0.8")).status, 401);
+});
+
+test("without letters to customers registration needs no code, and a designer still needs approval", async () => {
+  const { call, login, letters } = await shop();
+  config.CUSTOMER_EMAIL = false;
+  const person = { email: "buyer@example.com", password: "test-password-123", firstName: "Test", lastName: "Buyer", locale: "en" };
+  assert.equal((await call("POST", "/api/v1/auth/register", { ...person, accountType: "retail" })).body.data.status, "active");
+  assert.equal(letters.length, 0);
+  await login(person.email, person.password);
+  const designer = { ...person, email: "designer@example.com", accountType: "partner" };
+  assert.equal((await call("POST", "/api/v1/auth/register", designer)).body.data.status, "pending_approval");
+  assert.equal((await call("POST", "/api/v1/auth/login", designer)).status, 403);
+  assert.equal(letters.length, 1);
+  assert.equal(letters[0]!.to, config.NOTIFICATION_TO_EMAIL);
+  assert.match(letters[0]!.text, /не проверялся/);
+  const token = decodeURIComponent(letters[0]!.text.match(/#token=([^\s]+)/)![1]!);
+  assert.equal((await call("POST", "/api/v1/auth/approve-partner", { token })).status, 200);
+  await login(designer.email, designer.password);
+  assert.equal(letters.length, 1, "nothing is sent to the customer");
 });

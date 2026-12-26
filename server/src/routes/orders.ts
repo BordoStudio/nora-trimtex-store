@@ -4,7 +4,7 @@ import { locales, type Locale, type OrderDocument } from "../domain/types.js";
 import type { OrderRepository } from "../repositories.js";
 import type { Database } from "../database.js";
 import { getSessionUser } from "../auth.js";
-import { sendEmail, sendOwnerNotification } from "../email.js";
+import { sendCustomerEmail, sendOwnerNotification } from "../email.js";
 import { orderConfirmationEmail } from "../email-templates.js";
 
 type OrderBody = {
@@ -99,7 +99,7 @@ export function orderRoutes(repository: OrderRepository, db?: Database): RoutePl
       );
       const results = await Promise.allSettled([
         sendOwnerNotification({ subject: `[Nora TrimTex] New order ${orderNumber}`, text: notification, replyTo: request.body.customer.email }),
-        sendEmail({ to: request.body.customer.email, ...customerMessage }),
+        sendCustomerEmail({ to: request.body.customer.email, ...customerMessage }),
       ]);
       results.forEach((result, index) => { if (result.status === "rejected") request.log.error(result.reason, index === 0 ? "Owner order notification failed" : "Customer order confirmation failed"); });
       return reply.code(201).send({ data: { id: orderNumber, status: document.status } });

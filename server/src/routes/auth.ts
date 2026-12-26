@@ -2,7 +2,8 @@ import { randomInt, randomUUID } from "node:crypto";
 import type { RoutePlugin } from "../http.js";
 import type { Database } from "../database.js";
 import { createSession, getSessionUser, hashPassword, hashToken, normalizeEmail, verifyPassword, type AccountRole, type UserRecord } from "../auth.js";
-import { sendEmail } from "../email.js";
+import { config } from "../config.js";
+import { sendCustomerEmail } from "../email.js";
 import { verificationEmail } from "../email-templates.js";
 import { approvePartnerByToken, sendPartnerApprovalRequest } from "../partner-approval.js";
 
@@ -52,7 +53,7 @@ async function issueVerificationCode(db: Database, user: Pick<UserRecord, "id" |
     createdAt: now,
   });
   const message = verificationEmail(user.locale, user.firstName, code);
-  await sendEmail({ to: user.email, ...message });
+  await sendCustomerEmail({ to: user.email, ...message });
 }
 
 export function authRoutes(db: Database): RoutePlugin {
@@ -67,6 +68,9 @@ export function authRoutes(db: Database): RoutePlugin {
         return reply.code(409).send({ error: "email_already_registered" });
       }
 
+      // Without letters to customers nobody could enter a code: a retail account opens at once,
+      // and a designer still waits for the owner's approval.
+      const status = config.CUSTOMER_EMAIL ? "email_pending" as const : body.accountType === "partner" ? "pending_approval" as const : "active" as const;
       const now = new Date();
       const userId = randomUUID();
       const user: UserRecord = {
@@ -74,7 +78,7 @@ export function authRoutes(db: Database): RoutePlugin {
         email,
         passwordHash: await hashPassword(body.password),
         role: body.accountType,
-        status: "email_pending",
+        status,
         firstName: body.firstName.trim(),
         lastName: body.lastName.trim(),
         phone: body.phone?.trim() || undefined,
@@ -87,8 +91,9 @@ export function authRoutes(db: Database): RoutePlugin {
         updatedAt: now,
       };
       await db.collection<UserRecord>("users").insertOne(user);
-      await issueVerificationCode(db, user);
-      return reply.code(201).send({ data: { status: "email_pending", email, accountType: body.accountType } });
+      if (status === "email_pending") await issueVerificationCode(db, user);
+      else if (status === "pending_approval") await sendPartnerApprovalRequest(db, user).catch((error) => request.log.error(error, "Partner approval request email failed"));
+      return reply.code(201).send({ data: { status, email, accountType: body.accountType } });
     });
 
     app.post<{ Body: { token?: string; email?: string; code?: string } }>("/api/v1/auth/verify-email", { config: { rateLimit: { max: 8, timeWindow: "10 minutes" } } }, async (request, reply) => {

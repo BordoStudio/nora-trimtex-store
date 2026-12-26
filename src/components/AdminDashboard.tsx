@@ -81,7 +81,7 @@ export function AdminDashboard() {
     const response = await fetch(`/api/admin/users/${id}/status`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: nextStatus }) });
     if (!response.ok) return setMessage("Не удалось изменить статус пользователя.");
     setSelected((current) => current?.user.id === id ? { ...current, user: { ...current.user, status: nextStatus } } : current);
-    setMessage(nextStatus === "active" ? "Доступ дизайнера подтверждён. Пользователю отправлено письмо." : "Статус пользователя изменён.");
+    setMessage(nextStatus === "active" ? "Доступ дизайнера подтверждён." : "Статус пользователя изменён.");
     await load(); if (selected?.user.id === id) await openUser(id);
   }
   async function deleteUser(id: string) {

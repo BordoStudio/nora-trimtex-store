@@ -2,7 +2,7 @@ import type { RoutePlugin } from "../http.js";
 import { randomUUID } from "node:crypto";
 import type { Database } from "../database.js";
 import { requireAdmin, type UserRecord } from "../auth.js";
-import { sendEmail } from "../email.js";
+import { sendCustomerEmail } from "../email.js";
 import { partnerDecisionEmail } from "../email-templates.js";
 import { config } from "../config.js";
 import type { OrderDocument, ProductDocument } from "../domain/types.js";
@@ -102,7 +102,7 @@ export function adminRoutes(db: Database): RoutePlugin {
       );
       if (action === "approve" || action === "reject") {
         const message = partnerDecisionEmail(user.locale, user.firstName, action === "approve", `${config.STOREFRONT_URL}/${user.locale}`);
-        await sendEmail({ to: user.email, ...message })
+        await sendCustomerEmail({ to: user.email, ...message })
           .catch((error) => request.log.error(error, "Partner decision email failed"));
       }
       return { data: { status, user: { ...publicUser(user), status, approvedAt: action === "approve" ? now : user.approvedAt, approvedBy: action === "approve" ? admin.id : user.approvedBy, updatedAt: now } } };
