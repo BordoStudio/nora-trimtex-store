@@ -1,11 +1,10 @@
 import { productTitle } from "@/lib/product-name";
 import { orderSamplePages } from "@/lib/sample-covers";
-import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 import { LivingScene } from "@/components/LivingScene";
+import { ProductBack } from "@/components/ProductBack";
 import { ProductCard } from "@/components/ProductCard";
 import { SampleCatalogDetail } from "@/components/SampleCatalogDetail";
 import { getCatalogProductBySlug, getCatalogProducts } from "@/lib/catalog-api";
@@ -131,7 +130,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
 
   return <><div className="product-page lv-stage"><LivingScene eager layers={[{ src: "/brand/home/drape-coral-1920.webp?v=2", srcSet: "/brand/home/drape-coral-960.webp?v=2 960w, /brand/home/drape-coral-1920.webp?v=2 1920w", sizes: "(max-width: 700px) 180vw, 100vw", motion: "drape", relief: "/brand/home/relief-drape.webp?v=2" }]} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
-    <Link className="product-back" href={`/${locale}/catalog?category=${product.categoryId}`}><ArrowLeft />{t.categories[product.categoryId]}</Link>
+    <ProductBack locale={locale} category={product.categoryId} name={t.categories[product.categoryId]} />
     {samplePages.length > 0
       ? <SampleCatalogDetail product={product} locale={locale} pages={samplePages} hasDesignerAccess={pricing.hasAccess} />
       : <ProductDetailClient product={product} locale={locale} categoryName={t.categories[product.categoryId]} copy={copy} initialVariantId={initialVariantId} hasDesignerAccess={pricing.hasAccess} />}

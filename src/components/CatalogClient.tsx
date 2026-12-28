@@ -2,10 +2,11 @@
 
 import { useSearchParams } from "next/navigation";
 import { ArrowUpDown, Search, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import type { Product } from "@/data/catalog";
 import { categoryIds, type CategoryId } from "@/data/categories";
 import { categorySelection, emptySelection, exactCategory, facetLabel, filterCopy, filterProducts, inColour, readSelection, writeSelection, type FacetKey, type Selection, type SortId } from "@/lib/catalog-filters";
+import { rememberPlace, takePlace } from "@/lib/catalog-place";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { CatalogBanner } from "./CatalogBanner";
 import { CatalogFilters, useDraft } from "./CatalogFilters";
@@ -42,6 +43,34 @@ export function CatalogClient({ locale, products, intros, hasDesignerAccess = fa
   const list = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const types = useRef<HTMLDivElement>(null);
+
+  /* Back from a product: as many cards as before, and the opened one where it was on the screen. */
+  const here = `/${locale}/catalog${address ? `?${address}` : ""}`;
+  const remember = (event: MouseEvent<HTMLElement>) => {
+    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="/product/"]');
+    const card = link?.closest("article");
+    if (link && card) rememberPlace(here, { count: visibleCount, sampleType, card: link.pathname, top: card.getBoundingClientRect().top });
+  };
+  useLayoutEffect(() => {
+    const place = takePlace(here);
+    if (!place) return;
+    // Known only in the browser, so it cannot be the first state; before the paint nobody sees the change.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMore({ address, count: Math.max(pageSize, place.count) });
+    setSampleType(place.sampleType);
+    if (!place.card) return;
+    const align = () => {
+      const link = [...(list.current?.querySelectorAll<HTMLAnchorElement>("article a") || [])].find((item) => item.pathname === place.card);
+      const card = link?.closest("article");
+      if (card) window.scrollBy({ top: card.getBoundingClientRect().top - (place.top ?? 0), behavior: "instant" });
+    };
+    // Banner and pictures above may still settle; the visitor's own scrolling ends it.
+    const timers = [0, 60, 180, 430, 800].map((delay) => window.setTimeout(align, delay));
+    const stop = () => timers.forEach((timer) => window.clearTimeout(timer));
+    const signs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    signs.forEach((sign) => window.addEventListener(sign, stop, { once: true, passive: true }));
+    return () => { stop(); signs.forEach((sign) => window.removeEventListener(sign, stop)); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Ticks make a step in the history, typing does not. Inside the phone sheet the whole visit is one step. */
   const change = (update: (current: Selection) => Selection, step: "push" | "replace" = "push") => {
@@ -131,7 +160,7 @@ export function CatalogClient({ locale, products, intros, hasDesignerAccess = fa
       <div className="lv-types" ref={types} role="group" aria-label={t.nav.catalog}>{(["all", ...categoryIds] as const).map((id) => <button key={id} type="button" aria-pressed={id === "all" ? everything : category === id} onClick={() => change((current) => ({ ...current, types: [], sizes: [], ...(id === "all" ? {} : categorySelection(id)) }))}><img src={`/brand/home/thumb-${id}.webp?v=2`} alt="" width={240} height={240} loading="lazy" /><span>{id === "all" ? t.catalog.all : t.categories[id]}</span></button>)}</div>
       <div className="cf-layout" ref={list}>
         <aside className="cf-side" aria-label={copy.filters}>{form}</aside>
-        <div className="cf-list">
+        <div className="cf-list" onClickCapture={remember}>
           {isSamples && <div className="sample-catalog-tabs" aria-label={t.categories.samples}>
             {(["all", "books", "cards"] as const).map((id) => <button key={id} className={sampleType === id ? "active" : ""} onClick={() => setSampleType(id)}>{sampleCopy[locale][id]}</button>)}
           </div>}
@@ -144,7 +173,7 @@ export function CatalogClient({ locale, products, intros, hasDesignerAccess = fa
           {isSamples
             ? <div className="sample-catalog-grid">{listed.slice(0, visibleCount).map((product) => <SampleCatalogCard key={product.id} product={product} locale={locale} hasDesignerAccess={hasDesignerAccess} />)}</div>
             : <div className="product-grid">{listed.slice(0, visibleCount).map((product) => { const shown = inColour(product, selection.colours); return <ProductCard key={`${product.id}-${shown.variantId || ""}`} product={shown.product} variantId={shown.variantId} oneColour={selection.colours.length > 0} locale={locale} />; })}</div>}
-          {visibleCount < listed.length && <div className="center"><button type="button" className="button outline" onClick={() => setMore({ address, count: visibleCount + pageSize })}>{t.catalog.loadMore}</button></div>}
+          {visibleCount < listed.length && <div className="center"><button type="button" className="button outline" onClick={() => { const count = visibleCount + pageSize; setMore({ address, count }); rememberPlace(here, { count, sampleType }); }}>{t.catalog.loadMore}</button></div>}
         </div>
       </div>
       <dialog className="cf-sheet" ref={sheet} aria-label={copy.filters} onClose={sheetClosed}>

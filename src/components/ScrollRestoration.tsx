@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { markReturn } from "@/lib/catalog-place";
 
 const storageKey = () => `nora-scroll:${location.pathname}${location.search}`;
 
@@ -35,7 +36,10 @@ export function ScrollRestoration() {
         }
       }, delay));
     };
-    const onPopState = () => window.setTimeout(restore, 0);
+    const onPopState = () => {
+      markReturn(location.pathname + location.search);
+      window.setTimeout(restore, 0);
+    };
     const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) restore(); };
 
     window.addEventListener("scroll", onScroll, { passive: true });
